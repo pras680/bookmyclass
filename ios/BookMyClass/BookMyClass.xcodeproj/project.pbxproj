@@ -1,0 +1,563 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		02DAB0609A0D71029A1CF8F8 /* CoachSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B10EED3832D93C4F29D6596 /* CoachSettingsView.swift */; };
+		0E4F14BF34715DCE7461CA23 /* PayNowQRBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DDC46213C3174F9671C5C61 /* PayNowQRBuilder.swift */; };
+		0EF8C85821E0FC85833BBDD8 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = DC57A787125AA6F75C07A01D /* Supabase */; };
+		156A29903FF5BA5D39CD86C3 /* AppStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D1E500C0E823A0B0FAFC095 /* AppStore.swift */; };
+		1E6374A91AD03EC464F04DDF /* Tokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F1C29875FB356A71E0B731D /* Tokens.swift */; };
+		293DC613F0E8F1C06E7C9E56 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8B43960662E826E363CA1E1 /* Models.swift */; };
+		2A5690DC319AB3F6F63F25CF /* SGSportsNewsScroll.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80106C98D2E045F93F5F2CBE /* SGSportsNewsScroll.swift */; };
+		38A8E63CAECB34E6EE69D064 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 067E986A1B65BAE62907AF2A /* ProfileView.swift */; };
+		3A4527F898518F0D2C9A618C /* SecuritySettingsCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8B923E23D14BE4ED51D955B /* SecuritySettingsCard.swift */; };
+		42C1E268838523F0DDE39BFD /* CoachOverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F9F1A28F5C300D9651E7F6 /* CoachOverviewView.swift */; };
+		4D77B8E510D8267C9321DDD5 /* AppDeepLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3506CE8A843912C2BC4CBF1F /* AppDeepLink.swift */; };
+		52F308552EDB19B60F6F81CB /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5B8BBFB59726AFEA5C98104 /* Components.swift */; };
+		532E7B631830809C8AA13D8E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 03FFA2276F9F2323FEE2C4B2 /* Assets.xcassets */; };
+		53CC5968A7081F297548118C /* PayNowConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59303840D6A5C1DF1D906899 /* PayNowConfig.swift */; };
+		5CDA994CED6381E6E4735074 /* CoachApprovalsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0612AF8FDA708D496DEBC2A6 /* CoachApprovalsView.swift */; };
+		701CB3BCC0611C7231C65F2A /* CoachPaymentsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3053508885C0E9240352CFD8 /* CoachPaymentsView.swift */; };
+		763584016745FDCAF9F9F256 /* BiometricGateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 417FC2177F83C5784F3D031A /* BiometricGateView.swift */; };
+		7A7E7A3EEBA3DD20CCE78E50 /* BookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D222757044246ECC40930391 /* BookView.swift */; };
+		84706B91D7620C89D9E828D9 /* LocationField.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7D811EA70C8AECCBA713B4D /* LocationField.swift */; };
+		84D17A86275207C61052E5FE /* PasswordResetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3482495E48BC3BF3F5DB7A0F /* PasswordResetView.swift */; };
+		87117567B049C18F88327C9D /* BiometricAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD66137EF93BD7F1E56D5E87 /* BiometricAuthService.swift */; };
+		9EE3BAEC546F39A8904E86B2 /* CalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FA1373C616E65AC2C375753 /* CalendarView.swift */; };
+		A3D92290F3DEE04FB8BECD29 /* BookingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89689D0F0524A3A905BBC37F /* BookingsView.swift */; };
+		AB221B3A0B008A07D738D3FA /* StringingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 266C22E2ED257E647CD31E5E /* StringingView.swift */; };
+		B0DD335F3C0D16879C3F12D2 /* SGSportsNewsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16E2D8F0B844FD181B5981C0 /* SGSportsNewsService.swift */; };
+		B874C02EEAC27AD99E36643E /* CoachScheduleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F3124E02E7D250F0BE0D8E1 /* CoachScheduleView.swift */; };
+		BC03FF3275DEDB5042B6EF8F /* PayNowInfoSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DBBB629B885ED63B937557F /* PayNowInfoSheet.swift */; };
+		DD7E8EC6C4BF95403FBF699B /* SupabaseConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CCD0971B265AF91ACBF2921 /* SupabaseConfig.swift */; };
+		E210D786AC02299BC30FA07F /* QuoteOfTheDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = D335370B9CCC4516655A3DED /* QuoteOfTheDay.swift */; };
+		E5B6EA1C9D1D47897CBC6CFE /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2E425F812E02D399CD71DDA /* RootView.swift */; };
+		E85B8E9255C6241CCE4BE4AE /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85803A55800729F008B74A80 /* App.swift */; };
+		E9D5A61E161BB7517C8AA3FD /* CoachReportsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5724640C5C750D406F711DD0 /* CoachReportsView.swift */; };
+		EA65F1AA5B878E78D08F312F /* StringingNewRequestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 234A08D47936E1806F2B8D40 /* StringingNewRequestView.swift */; };
+		EFE990C0B542ED52F4E759BD /* PushNotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1968F20DDE0D3014D909B108 /* PushNotificationManager.swift */; };
+		F465685681EE7345AB75C6ED /* AuthGateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3CC45D5637822A4CB268A63 /* AuthGateView.swift */; };
+		FDCB64745A702E8AD19F17CC /* RescheduleBookingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D176E67DE7D56A1BFBD52B00 /* RescheduleBookingView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		03FFA2276F9F2323FEE2C4B2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		0612AF8FDA708D496DEBC2A6 /* CoachApprovalsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachApprovalsView.swift; sourceTree = "<group>"; };
+		067E986A1B65BAE62907AF2A /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
+		0DBBB629B885ED63B937557F /* PayNowInfoSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PayNowInfoSheet.swift; sourceTree = "<group>"; };
+		16E2D8F0B844FD181B5981C0 /* SGSportsNewsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SGSportsNewsService.swift; sourceTree = "<group>"; };
+		1968F20DDE0D3014D909B108 /* PushNotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushNotificationManager.swift; sourceTree = "<group>"; };
+		234A08D47936E1806F2B8D40 /* StringingNewRequestView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StringingNewRequestView.swift; sourceTree = "<group>"; };
+		266C22E2ED257E647CD31E5E /* StringingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StringingView.swift; sourceTree = "<group>"; };
+		2DDC46213C3174F9671C5C61 /* PayNowQRBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PayNowQRBuilder.swift; sourceTree = "<group>"; };
+		3053508885C0E9240352CFD8 /* CoachPaymentsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachPaymentsView.swift; sourceTree = "<group>"; };
+		3482495E48BC3BF3F5DB7A0F /* PasswordResetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasswordResetView.swift; sourceTree = "<group>"; };
+		3506CE8A843912C2BC4CBF1F /* AppDeepLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDeepLink.swift; sourceTree = "<group>"; };
+		417FC2177F83C5784F3D031A /* BiometricGateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiometricGateView.swift; sourceTree = "<group>"; };
+		4F1C29875FB356A71E0B731D /* Tokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tokens.swift; sourceTree = "<group>"; };
+		5724640C5C750D406F711DD0 /* CoachReportsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachReportsView.swift; sourceTree = "<group>"; };
+		59303840D6A5C1DF1D906899 /* PayNowConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PayNowConfig.swift; sourceTree = "<group>"; };
+		6FAB417A8AC6CC67AF70E956 /* BookMyClass.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = BookMyClass.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7D1E500C0E823A0B0FAFC095 /* AppStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStore.swift; sourceTree = "<group>"; };
+		7F29CBF16347854AE81E5A70 /* BookMyClass.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BookMyClass.entitlements; sourceTree = "<group>"; };
+		7F3124E02E7D250F0BE0D8E1 /* CoachScheduleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachScheduleView.swift; sourceTree = "<group>"; };
+		80106C98D2E045F93F5F2CBE /* SGSportsNewsScroll.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SGSportsNewsScroll.swift; sourceTree = "<group>"; };
+		85803A55800729F008B74A80 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
+		89689D0F0524A3A905BBC37F /* BookingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookingsView.swift; sourceTree = "<group>"; };
+		8B10EED3832D93C4F29D6596 /* CoachSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachSettingsView.swift; sourceTree = "<group>"; };
+		911C5329E981CD4081112F35 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		9CCD0971B265AF91ACBF2921 /* SupabaseConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseConfig.swift; sourceTree = "<group>"; };
+		9FA1373C616E65AC2C375753 /* CalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarView.swift; sourceTree = "<group>"; };
+		A3CC45D5637822A4CB268A63 /* AuthGateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthGateView.swift; sourceTree = "<group>"; };
+		A8B923E23D14BE4ED51D955B /* SecuritySettingsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecuritySettingsCard.swift; sourceTree = "<group>"; };
+		B5B8BBFB59726AFEA5C98104 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+		B7D811EA70C8AECCBA713B4D /* LocationField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationField.swift; sourceTree = "<group>"; };
+		BD66137EF93BD7F1E56D5E87 /* BiometricAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiometricAuthService.swift; sourceTree = "<group>"; };
+		C2F9F1A28F5C300D9651E7F6 /* CoachOverviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachOverviewView.swift; sourceTree = "<group>"; };
+		D176E67DE7D56A1BFBD52B00 /* RescheduleBookingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RescheduleBookingView.swift; sourceTree = "<group>"; };
+		D222757044246ECC40930391 /* BookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookView.swift; sourceTree = "<group>"; };
+		D335370B9CCC4516655A3DED /* QuoteOfTheDay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuoteOfTheDay.swift; sourceTree = "<group>"; };
+		D8B43960662E826E363CA1E1 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		E2E425F812E02D399CD71DDA /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		03484AD1C15EDF18E306D604 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0EF8C85821E0FC85833BBDD8 /* Supabase in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		11589E17E229B3B774DF65E1 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				6FAB417A8AC6CC67AF70E956 /* BookMyClass.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		38CFF5B09D8E739CC15696EA /* Coach */ = {
+			isa = PBXGroup;
+			children = (
+				0612AF8FDA708D496DEBC2A6 /* CoachApprovalsView.swift */,
+				C2F9F1A28F5C300D9651E7F6 /* CoachOverviewView.swift */,
+				3053508885C0E9240352CFD8 /* CoachPaymentsView.swift */,
+				5724640C5C750D406F711DD0 /* CoachReportsView.swift */,
+				7F3124E02E7D250F0BE0D8E1 /* CoachScheduleView.swift */,
+				8B10EED3832D93C4F29D6596 /* CoachSettingsView.swift */,
+				80106C98D2E045F93F5F2CBE /* SGSportsNewsScroll.swift */,
+			);
+			path = Coach;
+			sourceTree = "<group>";
+		};
+		3F33FFC918E3BC180F090B09 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				E42FED14CB52B28F7859C7AA /* BookMyClass */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		53C231ECD42829088DD7E2C8 /* Auth */ = {
+			isa = PBXGroup;
+			children = (
+				A3CC45D5637822A4CB268A63 /* AuthGateView.swift */,
+				417FC2177F83C5784F3D031A /* BiometricGateView.swift */,
+				3482495E48BC3BF3F5DB7A0F /* PasswordResetView.swift */,
+			);
+			path = Auth;
+			sourceTree = "<group>";
+		};
+		8C612DC13EFB19F977B45315 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				B7D811EA70C8AECCBA713B4D /* LocationField.swift */,
+				0DBBB629B885ED63B937557F /* PayNowInfoSheet.swift */,
+				A8B923E23D14BE4ED51D955B /* SecuritySettingsCard.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		9870473BBA80ABF81D8186E2 = {
+			isa = PBXGroup;
+			children = (
+				03FFA2276F9F2323FEE2C4B2 /* Assets.xcassets */,
+				3F33FFC918E3BC180F090B09 /* Sources */,
+				11589E17E229B3B774DF65E1 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A6559994CB260391AF067D23 /* Student */ = {
+			isa = PBXGroup;
+			children = (
+				89689D0F0524A3A905BBC37F /* BookingsView.swift */,
+				D222757044246ECC40930391 /* BookView.swift */,
+				067E986A1B65BAE62907AF2A /* ProfileView.swift */,
+				D176E67DE7D56A1BFBD52B00 /* RescheduleBookingView.swift */,
+				234A08D47936E1806F2B8D40 /* StringingNewRequestView.swift */,
+				266C22E2ED257E647CD31E5E /* StringingView.swift */,
+			);
+			path = Student;
+			sourceTree = "<group>";
+		};
+		AB7683DA7E2ECD00943885FD /* Navigation */ = {
+			isa = PBXGroup;
+			children = (
+				E2E425F812E02D399CD71DDA /* RootView.swift */,
+			);
+			path = Navigation;
+			sourceTree = "<group>";
+		};
+		ACD402D8FEA4802BA35E158A /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				D8B43960662E826E363CA1E1 /* Models.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		AE9A488DF42594911493244A /* Screens */ = {
+			isa = PBXGroup;
+			children = (
+				53C231ECD42829088DD7E2C8 /* Auth */,
+				38CFF5B09D8E739CC15696EA /* Coach */,
+				8C612DC13EFB19F977B45315 /* Shared */,
+				A6559994CB260391AF067D23 /* Student */,
+			);
+			path = Screens;
+			sourceTree = "<group>";
+		};
+		B9B04D1FE569D88D0D705ABA /* DesignSystem */ = {
+			isa = PBXGroup;
+			children = (
+				9FA1373C616E65AC2C375753 /* CalendarView.swift */,
+				B5B8BBFB59726AFEA5C98104 /* Components.swift */,
+				4F1C29875FB356A71E0B731D /* Tokens.swift */,
+			);
+			path = DesignSystem;
+			sourceTree = "<group>";
+		};
+		D6F42EB8F276C3FD22352BE6 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				3506CE8A843912C2BC4CBF1F /* AppDeepLink.swift */,
+				BD66137EF93BD7F1E56D5E87 /* BiometricAuthService.swift */,
+				59303840D6A5C1DF1D906899 /* PayNowConfig.swift */,
+				2DDC46213C3174F9671C5C61 /* PayNowQRBuilder.swift */,
+				1968F20DDE0D3014D909B108 /* PushNotificationManager.swift */,
+				D335370B9CCC4516655A3DED /* QuoteOfTheDay.swift */,
+				16E2D8F0B844FD181B5981C0 /* SGSportsNewsService.swift */,
+				9CCD0971B265AF91ACBF2921 /* SupabaseConfig.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		E42FED14CB52B28F7859C7AA /* BookMyClass */ = {
+			isa = PBXGroup;
+			children = (
+				85803A55800729F008B74A80 /* App.swift */,
+				7F29CBF16347854AE81E5A70 /* BookMyClass.entitlements */,
+				911C5329E981CD4081112F35 /* Info.plist */,
+				B9B04D1FE569D88D0D705ABA /* DesignSystem */,
+				ACD402D8FEA4802BA35E158A /* Models */,
+				AB7683DA7E2ECD00943885FD /* Navigation */,
+				AE9A488DF42594911493244A /* Screens */,
+				D6F42EB8F276C3FD22352BE6 /* Services */,
+				FE572901099843718B483C69 /* State */,
+			);
+			path = BookMyClass;
+			sourceTree = "<group>";
+		};
+		FE572901099843718B483C69 /* State */ = {
+			isa = PBXGroup;
+			children = (
+				7D1E500C0E823A0B0FAFC095 /* AppStore.swift */,
+			);
+			path = State;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		D39E9D41D3CA2DDFE10FED8C /* BookMyClass */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 259DC83908EF7072EB4E1A52 /* Build configuration list for PBXNativeTarget "BookMyClass" */;
+			buildPhases = (
+				D93575673816C43803A1BE3A /* Sources */,
+				C3717BB4FB6E65A01275E080 /* Resources */,
+				03484AD1C15EDF18E306D604 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BookMyClass;
+			packageProductDependencies = (
+				DC57A787125AA6F75C07A01D /* Supabase */,
+			);
+			productName = BookMyClass;
+			productReference = 6FAB417A8AC6CC67AF70E956 /* BookMyClass.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		DC46AE55289106BFE206B513 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 4ADD61EA45C4C681CE97AA30 /* Build configuration list for PBXProject "BookMyClass" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 9870473BBA80ABF81D8186E2;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				FF79B38F83206726AA164A93 /* XCRemoteSwiftPackageReference "supabase-swift" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 11589E17E229B3B774DF65E1 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				D39E9D41D3CA2DDFE10FED8C /* BookMyClass */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		C3717BB4FB6E65A01275E080 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				532E7B631830809C8AA13D8E /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		D93575673816C43803A1BE3A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E85B8E9255C6241CCE4BE4AE /* App.swift in Sources */,
+				4D77B8E510D8267C9321DDD5 /* AppDeepLink.swift in Sources */,
+				156A29903FF5BA5D39CD86C3 /* AppStore.swift in Sources */,
+				F465685681EE7345AB75C6ED /* AuthGateView.swift in Sources */,
+				87117567B049C18F88327C9D /* BiometricAuthService.swift in Sources */,
+				763584016745FDCAF9F9F256 /* BiometricGateView.swift in Sources */,
+				7A7E7A3EEBA3DD20CCE78E50 /* BookView.swift in Sources */,
+				A3D92290F3DEE04FB8BECD29 /* BookingsView.swift in Sources */,
+				9EE3BAEC546F39A8904E86B2 /* CalendarView.swift in Sources */,
+				5CDA994CED6381E6E4735074 /* CoachApprovalsView.swift in Sources */,
+				42C1E268838523F0DDE39BFD /* CoachOverviewView.swift in Sources */,
+				701CB3BCC0611C7231C65F2A /* CoachPaymentsView.swift in Sources */,
+				E9D5A61E161BB7517C8AA3FD /* CoachReportsView.swift in Sources */,
+				B874C02EEAC27AD99E36643E /* CoachScheduleView.swift in Sources */,
+				02DAB0609A0D71029A1CF8F8 /* CoachSettingsView.swift in Sources */,
+				52F308552EDB19B60F6F81CB /* Components.swift in Sources */,
+				84706B91D7620C89D9E828D9 /* LocationField.swift in Sources */,
+				293DC613F0E8F1C06E7C9E56 /* Models.swift in Sources */,
+				84D17A86275207C61052E5FE /* PasswordResetView.swift in Sources */,
+				53CC5968A7081F297548118C /* PayNowConfig.swift in Sources */,
+				BC03FF3275DEDB5042B6EF8F /* PayNowInfoSheet.swift in Sources */,
+				0E4F14BF34715DCE7461CA23 /* PayNowQRBuilder.swift in Sources */,
+				38A8E63CAECB34E6EE69D064 /* ProfileView.swift in Sources */,
+				EFE990C0B542ED52F4E759BD /* PushNotificationManager.swift in Sources */,
+				E210D786AC02299BC30FA07F /* QuoteOfTheDay.swift in Sources */,
+				FDCB64745A702E8AD19F17CC /* RescheduleBookingView.swift in Sources */,
+				E5B6EA1C9D1D47897CBC6CFE /* RootView.swift in Sources */,
+				2A5690DC319AB3F6F63F25CF /* SGSportsNewsScroll.swift in Sources */,
+				B0DD335F3C0D16879C3F12D2 /* SGSportsNewsService.swift in Sources */,
+				3A4527F898518F0D2C9A618C /* SecuritySettingsCard.swift in Sources */,
+				EA65F1AA5B878E78D08F312F /* StringingNewRequestView.swift in Sources */,
+				AB221B3A0B008A07D738D3FA /* StringingView.swift in Sources */,
+				DD7E8EC6C4BF95403FBF699B /* SupabaseConfig.swift in Sources */,
+				1E6374A91AD03EC464F04DDF /* Tokens.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		45834DFADCB98A137F4E0AF2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		94D114996E0780EFD7061AAF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		AED6819839A879758CEA9888 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Sources/BookMyClass/BookMyClass.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = Sources/BookMyClass/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.bookmyclass.app;
+				PRODUCT_NAME = BookMyClass;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		B766578EA1DA57337A199510 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Sources/BookMyClass/BookMyClass.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = Sources/BookMyClass/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.bookmyclass.app;
+				PRODUCT_NAME = BookMyClass;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		259DC83908EF7072EB4E1A52 /* Build configuration list for PBXNativeTarget "BookMyClass" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AED6819839A879758CEA9888 /* Debug */,
+				B766578EA1DA57337A199510 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		4ADD61EA45C4C681CE97AA30 /* Build configuration list for PBXProject "BookMyClass" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				94D114996E0780EFD7061AAF /* Debug */,
+				45834DFADCB98A137F4E0AF2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		FF79B38F83206726AA164A93 /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase/supabase-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.24.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		DC57A787125AA6F75C07A01D /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FF79B38F83206726AA164A93 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = DC46AE55289106BFE206B513 /* Project object */;
+}

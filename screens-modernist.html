@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="_ds/modernist-ce72a659-18ed-436d-b789-70ed4bae006e/styles.css">
+<style>
+  body{margin:0;display:flex;gap:0}
+  .phone{width:375px;height:812px;flex:none;border-right:2px solid var(--color-divider);display:flex;flex-direction:column;overflow:hidden;background:var(--color-bg)}
+  .phone:last-child{border-right:none}
+  .status{height:28px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 var(--space-4);font-size:11px;font-weight:800;font-family:var(--font-heading)}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:var(--space-3) var(--space-4);border-bottom:2px solid var(--color-divider)}
+  .topbar h5{margin:0}
+  .content{flex:1;overflow:auto;padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-4)}
+  .datechip{display:flex;flex-direction:column;align-items:center;gap:2px;padding:var(--space-2) var(--space-1);min-width:40px;border:1px solid var(--color-divider);font-size:11px}
+  .datechip.active{background:var(--color-accent);color:var(--color-bg);border-color:var(--color-accent)}
+  .datechip .d{font-family:var(--font-heading);font-weight:800;font-size:15px}
+  .row{display:flex;gap:var(--space-2)}
+  .slotcard{display:flex;align-items:center;justify-content:space-between;padding:var(--space-3);border:1px solid var(--color-divider)}
+  .slotcard .t{font-family:var(--font-heading);font-weight:800;font-size:16px}
+  .qr{aspect-ratio:1;width:180px;margin:0 auto;background:repeating-linear-gradient(45deg,var(--color-neutral-200) 0 8px,var(--color-neutral-300) 8px 16px);border:2px solid var(--color-text);display:flex;align-items:center;justify-content:center;text-align:center;font-family:monospace;font-size:11px;padding:var(--space-2)}
+  .statbox{flex:1;border:1px solid var(--color-divider);padding:var(--space-3)}
+  .statbox .n{font-family:var(--font-heading);font-weight:800;font-size:22px}
+  .statbox .l{font-size:11px;opacity:.65}
+  .divider{height:2px;background:var(--color-divider);margin:0}
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="status"><span>9:41</span><span>BookMyClass</span></div>
+  <div class="topbar"><h5>Book a Session</h5><span style="font-size:16px">&#9679;</span></div>
+  <div class="content">
+    <div class="seg" style="width:100%">
+      <label class="seg-opt" style="flex:1;justify-content:center"><input type="radio" name="svc" checked><span>Lesson</span></label>
+      <label class="seg-opt" style="flex:1;justify-content:center"><input type="radio" name="svc"><span>Stringing</span></label>
+      <label class="seg-opt" style="flex:1;justify-content:center"><input type="radio" name="svc"><span>Clinic</span></label>
+    </div>
+    <div>
+      <h6 class="text-muted" style="margin-bottom:var(--space-2)">This week</h6>
+      <div class="row">
+        <div class="datechip"><span>MON</span><span class="d">20</span></div>
+        <div class="datechip active"><span>TUE</span><span class="d">21</span></div>
+        <div class="datechip"><span>WED</span><span class="d">22</span></div>
+        <div class="datechip"><span>THU</span><span class="d">23</span></div>
+        <div class="datechip"><span>FRI</span><span class="d">24</span></div>
+      </div>
+    </div>
+    <div class="hr" style="margin:0"></div>
+    <div style="display:flex;flex-direction:column;gap:var(--space-2)">
+      <div class="slotcard">
+        <div><div class="t">8:00 – 9:00 AM</div><div class="text-muted" style="font-size:12px">Court 2 &middot; Private lesson</div></div>
+        <button class="btn btn-primary">Book</button>
+      </div>
+      <div class="slotcard">
+        <div><div class="t">10:00 – 11:00 AM</div><div class="text-muted" style="font-size:12px">Court 1 &middot; Private lesson</div></div>
+        <button class="btn btn-primary">Book</button>
+      </div>
+      <div class="slotcard">
+        <div><div class="t">4:00 – 5:30 PM</div><div class="text-muted" style="font-size:12px">Court 3 &middot; Group clinic &middot; 2/6 spots</div></div>
+        <button class="btn btn-primary">Join</button>
+      </div>
+    </div>
+    <div class="card elev-sm" style="flex-direction:row;align-items:center;justify-content:space-between">
+      <div><div class="card-title" style="font-size:14px">Make it weekly</div><div class="card-body">Repeat this slot every Tuesday</div></div>
+      <input type="checkbox">
+    </div>
+  </div>
+</div>
+
+<div class="phone">
+  <div class="status"><span>9:41</span><span>BookMyClass</span></div>
+  <div class="topbar"><h5>Confirm &amp; Pay</h5><span style="font-size:16px">&times;</span></div>
+  <div class="content">
+    <div class="card">
+      <span class="card-kicker">Private lesson</span>
+      <div class="card-title">Tue, Jan 21 &middot; 10:00–11:00 AM</div>
+      <div class="card-body">Court 1 with Coach Sarah</div>
+      <div class="hr" style="margin:var(--space-1) 0"></div>
+      <div style="display:flex;justify-content:space-between;font-size:14px"><span>Total due</span><strong>S$70.00</strong></div>
+    </div>
+    <div class="tag tag-outline" style="width:100%;padding:var(--space-3);display:flex;gap:8px;align-items:flex-start">
+      
+      <span style="font-size:12px;letter-spacing:0;line-height:1.4">Free cancellation up to 24 hours before this session. Cancelling later forfeits the fee.</span>
+    </div>
+    <div style="text-align:center">
+      <h6 class="text-muted">Pay with PayNow</h6>
+      <div class="qr">PAYNOW QR<br>Scan in your<br>banking app</div>
+      <div style="margin-top:var(--space-2);font-size:13px">UEN 53XXXXX21K &middot; Coach Sarah Tan</div>
+    </div>
+    <button class="btn btn-primary btn-block" style="justify-content:center">I've Paid</button>
+    <p class="text-muted" style="font-size:11px;text-align:center;margin:0">Coach confirms your payment manually after checking her bank app</p>
+  </div>
+</div>
+
+<div class="phone">
+  <div class="status"><span>9:41</span><span>BookMyClass</span></div>
+  <div class="topbar"><h5>Stringing</h5><span style="font-size:16px">+</span></div>
+  <div class="content">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div class="card-title">Yonex Percept 100</div>
+          <div class="card-body">Yonex Poly Tour Pro &middot; 52 lbs</div>
+        </div>
+        <span class="tag tag-accent">In progress</span>
+      </div>
+      <div class="card-meta">Dropped off Jan 19 &middot; Ready by Jan 22</div>
+      <div class="hr" style="margin:var(--space-1) 0"></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px"><span>S$38.00</span><span class="tag tag-neutral">Unpaid</span></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div class="card-title">Wilson Blade 98</div>
+          <div class="card-body">Luxilon Alu Power &middot; 50 lbs</div>
+        </div>
+        <span class="tag tag-neutral">Queued</span>
+      </div>
+      <div class="card-meta">Dropped off Jan 21</div>
+      <div class="hr" style="margin:var(--space-1) 0"></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px"><span>S$42.00</span><span class="tag tag-neutral">Unpaid</span></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div class="card-title">Head Speed Pro</div>
+          <div class="card-body">Solinco Hyper-G &middot; 51 lbs</div>
+        </div>
+        <span class="tag tag-outline">Ready</span>
+      </div>
+      <div class="card-meta">Picked up Jan 15</div>
+      <div class="hr" style="margin:var(--space-1) 0"></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px"><span>S$38.00</span><span class="tag tag-accent-2">Paid</span></div>
+    </div>
+    <button class="btn btn-secondary btn-block" style="justify-content:center">New Stringing Request</button>
+  </div>
+</div>
+
+<div class="phone">
+  <div class="status"><span>9:41</span><span>BookMyClass</span></div>
+  <div class="topbar"><h5>Coach Overview</h5><span style="font-size:16px">&#9881;</span></div>
+  <div class="content">
+    <div class="row">
+      <div class="statbox"><div class="n">6</div><div class="l">Sessions today</div></div>
+      <div class="statbox"><div class="n">S$860</div><div class="l">Revenue this week</div></div>
+      <div class="statbox"><div class="n">S$210</div><div class="l">Outstanding</div></div>
+    </div>
+    <div>
+      <h6 class="text-muted" style="margin-bottom:var(--space-2)">Today's schedule</h6>
+      <div style="display:flex;flex-direction:column;gap:var(--space-2)">
+        <div class="slotcard"><div><div class="t">8:00 AM</div><div class="text-muted" style="font-size:12px">Amanda Lee &middot; Private</div></div><span class="tag tag-accent">Confirmed</span></div>
+        <div class="slotcard"><div><div class="t">4:00 PM</div><div class="text-muted" style="font-size:12px">Group clinic &middot; 5 students</div></div><span class="tag tag-accent">Confirmed</span></div>
+      </div>
+    </div>
+    <div>
+      <h6 class="text-muted" style="margin-bottom:var(--space-2)">Recent payments</h6>
+      <table class="table">
+        <tr><th>Student</th><th>Item</th><th>Status</th></tr>
+        <tr><td>Amanda Lee</td><td>Lesson</td><td><span class="tag tag-accent-2">Paid</span></td></tr>
+        <tr><td>Marcus Ong</td><td>Stringing</td><td><span class="tag tag-neutral">Unpaid</span></td></tr>
+        <tr><td>Priya Nair</td><td>Lesson</td><td><span class="tag tag-accent-2">Paid</span></td></tr>
+      </table>
+    </div>
+    <button class="btn btn-secondary btn-block" style="justify-content:center">View Full Reports</button>
+  </div>
+</div>
+
+
+</body>
+</html>

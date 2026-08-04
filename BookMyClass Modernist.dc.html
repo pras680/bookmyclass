@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics="">
+<link rel="stylesheet" href="_ds/modernist-ce72a659-18ed-436d-b789-70ed4bae006e/styles.css">
+<style>
+  body{margin:0;background:var(--color-neutral-200);display:flex;justify-content:center;padding:48px 16px;font-family:var(--font-body)}
+  .shell{width:390px;height:844px;background:var(--color-bg);border:1px solid var(--color-divider);box-shadow:var(--shadow-lg);display:flex;flex-direction:column;overflow:hidden;position:relative}
+  .status{height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:12px;font-weight:800;font-family:var(--font-heading)}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:var(--space-3) var(--space-4);border-bottom:2px solid var(--color-divider);flex:none}
+  .topbar h4{margin:0}
+  .roleToggle{display:flex;border:1px solid var(--color-divider);font-size:11px}
+  .roleToggle button{border:none;background:transparent;padding:5px 10px;font-family:var(--font-heading);font-weight:800;cursor:pointer;color:var(--color-text)}
+  .roleToggle button.active{background:var(--color-text);color:var(--color-bg)}
+  .content{flex:1;overflow:auto;padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-4)}
+  .tabbar{flex:none;display:flex;border-top:2px solid var(--color-divider)}
+  .tabbtn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 0 8px;background:transparent;border:none;cursor:pointer;font-family:var(--font-heading);font-size:10.5px;font-weight:800;letter-spacing:.03em;color:var(--color-neutral-600);position:relative}
+  .tabbtn.active{color:var(--color-accent-700)}
+  .tabbtn.active.hl-pill{color:var(--color-bg);background:var(--color-accent);border-radius:999px;margin:4px 6px 0}
+  .tabbtn.active.hl-underline::after{content:"";position:absolute;bottom:0;left:20%;right:20%;height:2px;background:var(--color-accent-700)}
+  .dot{width:16px;height:16px;border-radius:50%}
+  .datechip{display:flex;flex-direction:column;align-items:center;gap:2px;padding:var(--space-2) var(--space-1);min-width:40px;border:1px solid var(--color-divider);font-size:11px}
+  .datechip.active{background:var(--color-text);color:var(--color-bg);border-color:var(--color-text)}
+  .datechip .d{font-family:var(--font-heading);font-weight:800;font-size:15px}
+  .row{display:flex;gap:var(--space-2)}
+  .slotcard{display:flex;align-items:center;justify-content:space-between;padding:var(--space-3);border:1px solid var(--color-divider)}
+  .slotcard .t{font-family:var(--font-heading);font-weight:800;font-size:16px}
+  .qr{aspect-ratio:1;width:180px;margin:0 auto;background:repeating-linear-gradient(45deg,var(--color-neutral-200) 0 8px,var(--color-neutral-300) 8px 16px);border:2px solid var(--color-text);display:flex;align-items:center;justify-content:center;text-align:center;font-family:monospace;font-size:11px;padding:var(--space-2)}
+  .statbox{flex:1;border:1px solid var(--color-divider);padding:var(--space-3)}
+  .statbox .n{font-family:var(--font-heading);font-weight:800;font-size:22px}
+  .statbox .l{font-size:11px;opacity:.65}
+  .bar-row{display:flex;align-items:center;gap:var(--space-2);font-size:12px}
+  .bar-track{flex:1;height:10px;background:var(--color-neutral-200)}
+  .bar-fill{height:100%;background:var(--color-accent-600)}
+  .avail-row{display:flex;align-items:center;justify-content:space-between;padding:var(--space-2) 0;border-bottom:1px solid var(--color-divider);font-size:13px}
+  .homeind{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:120px;height:4px;background:var(--color-text);border-radius:2px;opacity:.6}
+</style>
+</helmet>
+
+<div class="shell">
+  <div class="status"><span>9:41</span><span>BookMyClass</span><span>●</span></div>
+  <div class="topbar">
+    <h4>{{ headerTitle }}</h4>
+    <div class="roleToggle">
+      <button class="{{ studentBtnClass }}" onClick="{{ setRoleStudent }}">Student</button>
+      <button class="{{ coachBtnClass }}" onClick="{{ setRoleCoach }}">Coach</button>
+    </div>
+  </div>
+
+  <sc-if value="{{ isStudent }}" hint-placeholder-val="{{ true }}"><div style="display:contents">
+  <div class="content">
+
+    <sc-if value="{{ isBookTab }}"><div style="display:contents">
+    <div>
+      <div class="seg" style="width:100%">
+        <label class="seg-opt" style="flex:1;justify-content:center"><input type="radio" name="svc" defaultChecked=""><span>Lesson</span></label>
+        <label class="seg-opt" style="flex:1;justify-content:center"><input type="radio" name="svc"><span>Stringing</span></label>
+        <label class="seg-opt" style="flex:1;justify-content:center"><input type="radio" name="svc"><span>Clinic</span></label>
+      </div>
+    </div>
+    <div>
+      <h6 class="text-muted" style="margin-bottom:var(--space-2)">This week</h6>
+      <div class="row">
+        <div class="datechip"><span>MON</span><span class="d">20</span></div>
+        <div class="datechip active"><span>TUE</span><span class="d">21</span></div>
+        <div class="datechip"><span>WED</span><span class="d">22</span></div>
+        <div class="datechip"><span>THU</span><span class="d">23</span></div>
+        <div class="datechip"><span>FRI</span><span class="d">24</span></div>
+      </div>
+    </div>
+    <div class="hr" style="margin:0"></div>
+    <div style="display:flex;flex-direction:column;gap:var(--space-2)">
+      <div class="slotcard"><div><div class="t">8:00 – 9:00 AM</div><div class="text-muted" style="font-size:12px">Court 2 · Private lesson</div></div><button class="btn btn-primary">Book</button></div>
+      <div class="slotcard"><div><div class="t">10:00 – 11:00 AM</div><div class="text-muted" style="font-size:12px">Court 1 · Private lesson</div></div><button class="btn btn-primary">Book</button></div>
+      <div class="slotcard"><div><div class="t">4:00 – 5:30 PM</div><div class="text-muted" style="font-size:12px">Court 3 · Group clinic · 2/6 spots</div></div><button class="btn btn-primary">Join</button></div>
+    </div>
+    <div class="card elev-sm" style="flex-direction:row;align-items:center;justify-content:space-between">
+      <div><div class="card-title" style="font-size:14px">Make it weekly</div><div class="card-body">Repeat this slot every Tuesday</div></div>
+      <input type="checkbox">
+    </div>
+    </div></sc-if>
+
+    <sc-if value="{{ isBookingsTab }}"><div style="display:contents">
+    <h6 class="text-muted">Upcoming</h6>
+    <div class="card">
+      <span class="card-kicker">Private lesson</span>
+      <div class="card-title">Tomorrow, 10:00 AM</div>
+      <div class="card-body">Court 1 with Coach Sarah · S$70.00</div>
+      <div class="hr" style="margin:var(--space-1) 0"></div>
+      <div style="display:flex;gap:var(--space-2)">
+        <button class="btn btn-secondary" style="flex:1;opacity:.5;cursor:not-allowed" disabled="">Cancel</button>
+        <span class="tag tag-outline" style="align-self:center;font-size:10px">Within 24h</span>
+      </div>
+    </div>
+    <div class="card">
+      <span class="card-kicker">Group clinic</span>
+      <div class="card-title">Fri, Jan 24 · 4:00 PM</div>
+      <div class="card-body">Court 3 · S$35.00</div>
+      <div class="hr" style="margin:var(--space-1) 0"></div>
+      <button class="btn btn-secondary" style="width:100%" onClick="{{ openCancel }}">Cancel booking</button>
+    </div>
+    <h6 class="text-muted" style="margin-top:var(--space-2)">Past</h6>
+    <div class="card" style="opacity:.6">
+      <div class="card-title">Private lesson · Jan 14</div>
+      <div class="card-body">Completed · S$70.00 paid</div>
+    </div>
+    </div></sc-if>
+
+    <sc-if value="{{ isStringingTab }}"><div style="display:contents">
+      <sc-if value="{{ isStringingList }}"><div style="display:contents">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div><div class="card-title">Yonex Percept 100</div><div class="card-body">Yonex Poly Tour Pro · 52 lbs</div></div>
+          <span class="tag tag-accent">In progress</span>
+        </div>
+        <div class="card-meta">Dropped off Jan 19 · Ready by Jan 22</div>
+        <div class="hr" style="margin:var(--space-1) 0"></div>
+        <div style="display:flex;justify-content:space-between;font-size:13px"><span>S$38.00</span><span class="tag tag-neutral">Unpaid</span></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div><div class="card-title">Wilson Blade 98</div><div class="card-body">Luxilon Alu Power · 50 lbs</div></div>
+          <span class="tag tag-neutral">Queued</span>
+        </div>
+        <div class="card-meta">Dropped off Jan 21</div>
+        <div class="hr" style="margin:var(--space-1) 0"></div>
+        <div style="display:flex;justify-content:space-between;font-size:13px"><span>S$42.00</span><span class="tag tag-neutral">Unpaid</span></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div><div class="card-title">Head Speed Pro</div><div class="card-body">Solinco Hyper-G · 51 lbs</div></div>
+          <span class="tag tag-outline">Ready</span>
+        </div>
+        <div class="card-meta">Picked up Jan 15</div>
+        <div class="hr" style="margin:var(--space-1) 0"></div>
+        <div style="display:flex;justify-content:space-between;font-size:13px"><span>S$38.00</span><span class="tag tag-accent-2">Paid</span></div>
+      </div>
+      <button class="btn btn-secondary btn-block" style="justify-content:center" onClick="{{ openNewStringing }}">New Stringing Request</button>
+      </div></sc-if>
+      <sc-if value="{{ isStringingNew }}"><div style="display:contents">
+      <button class="btn btn-ghost" style="align-self:flex-start" onClick="{{ backToStringingList }}">← Back</button>
+      <div class="field"><label>Racket</label><input class="input" placeholder="e.g. Yonex Percept 100"></div>
+      <div class="field"><label>String type</label><input class="input" placeholder="e.g. Luxilon Alu Power"></div>
+      <div class="field"><label>Tension (lbs)</label><input class="input" placeholder="52"></div>
+      <div class="field"><label>Notes</label><textarea class="input" placeholder="Optional"></textarea></div>
+      <button class="btn btn-primary btn-block" style="justify-content:center" onClick="{{ backToStringingList }}">Submit Request</button>
+      </div></sc-if>
+    </div></sc-if>
+
+    <sc-if value="{{ isProfileTab }}"><div style="display:contents">
+    <div class="card" style="align-items:center;text-align:center;padding:var(--space-6) var(--space-3)">
+      <div class="dot" style="width:56px;height:56px;background:var(--color-accent-100);color:var(--color-accent-700);display:flex;align-items:center;justify-content:center;font-family:var(--font-heading);font-weight:800;font-size:20px">AL</div>
+      <div class="card-title">Amanda Lee</div>
+      <div class="card-body">Member since Mar 2025</div>
+    </div>
+    <div class="card"><div class="card-title" style="font-size:14px">Contact</div><div class="card-body">amanda.lee@email.com · +65 9123 4567</div></div>
+    <div class="card"><div class="card-title" style="font-size:14px">Payment history</div><div class="card-body">6 sessions paid · 1 stringing job unpaid</div></div>
+    <button class="btn btn-secondary btn-block" style="justify-content:center">Sign Out</button>
+    </div></sc-if>
+
+  </div>
+
+  <div class="tabbar">
+    <button class="{{ bookTabClass }}" onClick="{{ setBookTab }}">Book</button>
+    <button class="{{ bookingsTabClass }}" onClick="{{ setBookingsTab }}">Bookings</button>
+    <button class="{{ stringingTabClass }}" onClick="{{ setStringingTab }}">Stringing</button>
+    <button class="{{ profileTabClass }}" onClick="{{ setProfileTab }}">Profile</button>
+  </div>
+  </div></sc-if>
+
+  <sc-if value="{{ isCoach }}"><div style="display:contents">
+  <div class="content">
+
+    <sc-if value="{{ isOverviewTab }}"><div style="display:contents">
+    <div class="row">
+      <div class="statbox"><div class="n">6</div><div class="l">Sessions today</div></div>
+      <div class="statbox"><div class="n">S$860</div><div class="l">Revenue this week</div></div>
+      <div class="statbox"><div class="n">S$210</div><div class="l">Outstanding</div></div>
+    </div>
+    <div>
+      <h6 class="text-muted" style="margin-bottom:var(--space-2)">Today's schedule</h6>
+      <div style="display:flex;flex-direction:column;gap:var(--space-2)">
+        <div class="slotcard"><div><div class="t">8:00 AM</div><div class="text-muted" style="font-size:12px">Amanda Lee · Private</div></div><span class="tag tag-accent">Confirmed</span></div>
+        <div class="slotcard"><div><div class="t">4:00 PM</div><div class="text-muted" style="font-size:12px">Group clinic · 5 students</div></div><span class="tag tag-accent">Confirmed</span></div>
+      </div>
+    </div>
+    <div>
+      <h6 class="text-muted" style="margin-bottom:var(--space-2)">Recent activity</h6>
+      <div class="card-meta" style="flex-direction:column;align-items:flex-start;gap:6px;font-size:12px">
+        <div>· Priya Nair booked Fri 4:00 PM clinic</div>
+        <div>· Marcus Ong submitted a stringing request</div>
+        <div>· Amanda Lee paid S$70.00 via PayNow</div>
+      </div>
+    </div>
+    </div></sc-if>
+
+    <sc-if value="{{ isScheduleTab }}"><div style="display:contents">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h6 class="text-muted" style="margin:0">Tuesday, Jan 21</h6><button class="btn btn-ghost" style="font-size:12px">Edit availability</button></div>
+    <div class="avail-row"><span>7:00 – 8:00 AM</span><span class="tag tag-neutral">Open</span></div>
+    <div class="avail-row"><span>8:00 – 9:00 AM</span><span class="tag tag-accent">Amanda Lee</span></div>
+    <div class="avail-row"><span>9:00 – 10:00 AM</span><span class="tag tag-neutral">Open</span></div>
+    <div class="avail-row"><span>10:00 – 11:00 AM</span><span class="tag tag-accent">Marcus Ong</span></div>
+    <div class="avail-row"><span>4:00 – 5:30 PM</span><span class="tag tag-accent">Clinic · 5/6</span></div>
+    <button class="btn btn-secondary btn-block" style="justify-content:center">Add Recurring Slot</button>
+    </div></sc-if>
+
+    <sc-if value="{{ isPaymentsTab }}"><div style="display:contents">
+    <div class="seg" style="width:100%">
+      <label class="seg-opt" style="flex:1;justify-content:center"><input type="radio" name="pf" defaultChecked=""><span>All</span></label>
+      <label class="seg-opt" style="flex:1;justify-content:center"><input type="radio" name="pf"><span>Unpaid</span></label>
+    </div>
+    <table class="table">
+      <tr><th>Student</th><th>Item</th><th>Status</th></tr>
+      <tr><td>Amanda Lee</td><td>Lesson</td><td><span class="tag tag-accent-2">Paid</span></td></tr>
+      <tr><td>Marcus Ong</td><td>Stringing</td><td><span class="tag tag-neutral">Unpaid</span></td></tr>
+      <tr><td>Priya Nair</td><td>Lesson</td><td><span class="tag tag-accent-2">Paid</span></td></tr>
+      <tr><td>David Koh</td><td>Clinic</td><td><span class="tag tag-neutral">Unpaid</span></td></tr>
+    </table>
+    <div class="card" style="text-align:center">
+      <div class="card-title" style="font-size:14px">Your PayNow QR</div>
+      <div class="qr" style="width:120px;margin:var(--space-2) auto">PAYNOW QR</div>
+      <div class="card-meta" style="justify-content:center">Shown to students at checkout</div>
+    </div>
+    </div></sc-if>
+
+    <sc-if value="{{ isReportsTab }}"><div style="display:contents">
+    <div>
+      <h6 class="text-muted" style="margin-bottom:var(--space-2)">Revenue · last 6 weeks</h6>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div class="bar-row"><span style="width:34px">W1</span><div class="bar-track"><div class="bar-fill" style="width:55%"></div></div><span>S$610</span></div>
+        <div class="bar-row"><span style="width:34px">W2</span><div class="bar-track"><div class="bar-fill" style="width:70%"></div></div><span>S$740</span></div>
+        <div class="bar-row"><span style="width:34px">W3</span><div class="bar-track"><div class="bar-fill" style="width:48%"></div></div><span>S$520</span></div>
+        <div class="bar-row"><span style="width:34px">W4</span><div class="bar-track"><div class="bar-fill" style="width:82%"></div></div><span>S$890</span></div>
+        <div class="bar-row"><span style="width:34px">W5</span><div class="bar-track"><div class="bar-fill" style="width:65%"></div></div><span>S$700</span></div>
+        <div class="bar-row"><span style="width:34px">W6</span><div class="bar-track"><div class="bar-fill" style="width:79%"></div></div><span>S$860</span></div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="statbox"><div class="n">42</div><div class="l">Sessions this month</div></div>
+      <div class="statbox"><div class="n">18</div><div class="l">Active students</div></div>
+    </div>
+    <div class="card"><div class="card-title" style="font-size:14px">Top students by spend</div>
+      <div class="card-meta" style="justify-content:space-between"><span>Amanda Lee</span><span>S$420</span></div>
+      <div class="card-meta" style="justify-content:space-between"><span>Priya Nair</span><span>S$350</span></div>
+      <div class="card-meta" style="justify-content:space-between"><span>David Koh</span><span>S$280</span></div>
+    </div>
+    </div></sc-if>
+
+  </div>
+
+  <div class="tabbar">
+    <button class="{{ overviewTabClass }}" onClick="{{ setOverviewTab }}">Overview</button>
+    <button class="{{ scheduleTabClass }}" onClick="{{ setScheduleTab }}">Schedule</button>
+    <button class="{{ paymentsTabClass }}" onClick="{{ setPaymentsTab }}">Payments</button>
+    <button class="{{ reportsTabClass }}" onClick="{{ setReportsTab }}">Reports</button>
+  </div>
+  </div></sc-if>
+
+  <sc-if value="{{ cancelDialogOpen }}">
+  <div class="dialog-backdrop" style="position:absolute">
+    <div class="dialog">
+      <div class="dialog-title">Cancel booking?</div>
+      <div class="dialog-body">This session is more than 24 hours away, so it's free to cancel. Your slot will be released.</div>
+      <div class="dialog-actions">
+        <button class="btn btn-secondary" onClick="{{ closeCancel }}">Keep booking</button>
+        <button class="btn btn-primary" onClick="{{ closeCancel }}">Confirm cancel</button>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
+  <div class="homeind"></div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;tabHighlightStyle&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;pill&quot;,&quot;options&quot;:[&quot;pill&quot;,&quot;color&quot;,&quot;underline&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Bottom tab bar&quot;}}">
+class Component extends DCLogic {
+  state = {
+    role: 'student',
+    studentTab: 'book',
+    coachTab: 'overview',
+    stringingView: 'list',
+    cancelDialogOpen: false,
+  };
+
+  renderVals() {
+    const s = this.state;
+    const isStudent = s.role === 'student';
+    const isCoach = s.role === 'coach';
+    const hl = this.props.tabHighlightStyle ?? 'pill';
+    const hlClass = hl === 'pill' ? ' hl-pill' : hl === 'underline' ? ' hl-underline' : '';
+    const tabClass = (active) => 'tabbtn' + (active ? ' active' + hlClass : '');
+    const titles = {
+      book: 'Book a Session', bookings: 'My Bookings', stringing: 'Stringing', profile: 'Profile',
+      overview: 'Coach Overview', schedule: 'Schedule', payments: 'Payments', reports: 'Reports',
+    };
+    return {
+      isStudent, isCoach,
+      headerTitle: isStudent ? titles[s.studentTab] : titles[s.coachTab],
+      studentBtnClass: isStudent ? 'active' : '',
+      coachBtnClass: isCoach ? 'active' : '',
+      setRoleStudent: () => this.setState({ role: 'student' }),
+      setRoleCoach: () => this.setState({ role: 'coach' }),
+
+      isBookTab: s.studentTab === 'book',
+      isBookingsTab: s.studentTab === 'bookings',
+      isStringingTab: s.studentTab === 'stringing',
+      isProfileTab: s.studentTab === 'profile',
+      isStringingList: s.stringingView === 'list',
+      isStringingNew: s.stringingView === 'new',
+      bookTabClass: tabClass(s.studentTab === 'book'),
+      bookingsTabClass: tabClass(s.studentTab === 'bookings'),
+      stringingTabClass: tabClass(s.studentTab === 'stringing'),
+      profileTabClass: tabClass(s.studentTab === 'profile'),
+      setBookTab: () => this.setState({ studentTab: 'book' }),
+      setBookingsTab: () => this.setState({ studentTab: 'bookings' }),
+      setStringingTab: () => this.setState({ studentTab: 'stringing' }),
+      setProfileTab: () => this.setState({ studentTab: 'profile' }),
+      openNewStringing: () => this.setState({ stringingView: 'new' }),
+      backToStringingList: () => this.setState({ stringingView: 'list' }),
+
+      isOverviewTab: s.coachTab === 'overview',
+      isScheduleTab: s.coachTab === 'schedule',
+      isPaymentsTab: s.coachTab === 'payments',
+      isReportsTab: s.coachTab === 'reports',
+      overviewTabClass: tabClass(s.coachTab === 'overview'),
+      scheduleTabClass: tabClass(s.coachTab === 'schedule'),
+      paymentsTabClass: tabClass(s.coachTab === 'payments'),
+      reportsTabClass: tabClass(s.coachTab === 'reports'),
+      setOverviewTab: () => this.setState({ coachTab: 'overview' }),
+      setScheduleTab: () => this.setState({ coachTab: 'schedule' }),
+      setPaymentsTab: () => this.setState({ coachTab: 'payments' }),
+      setReportsTab: () => this.setState({ coachTab: 'reports' }),
+
+      cancelDialogOpen: s.cancelDialogOpen,
+      openCancel: () => this.setState({ cancelDialogOpen: true }),
+      closeCancel: () => this.setState({ cancelDialogOpen: false }),
+    };
+  }
+}
+</script>
+</body>
+</html>
