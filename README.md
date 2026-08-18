@@ -11,6 +11,42 @@ auth, live database reads/writes, and Realtime sync between the Student and Coac
 full booking loop end to end, and known gaps vs. the HTML prototype (fonts, icons, real PayNow QR
 asset).
 
+## Web App
+A React + TypeScript implementation lives in [`web/`](web/) — same Supabase project as the iOS
+app, so a booking made in one shows up live in the other. It currently covers auth, Book (private
+lesson hour-grid + clinic list), Bookings (cancel), Profile, and a coach Overview/Schedule; the
+rest of the iOS screens (Stringing, recurring/waitlist, Payments, Reports, Settings, biometric
+lock, push) aren't ported yet — see the header comment in `web/src/state/AppStore.tsx` for the
+current gap list.
+
+```
+npm install                # from repo root — sets up the npm workspace
+npm run web:dev             # starts the Vite dev server
+npm run web:build           # typecheck + production build
+```
+
+`web/.env` (gitignored, copy from `web/.env.example`) holds `VITE_SUPABASE_URL` /
+`VITE_SUPABASE_ANON_KEY` — same public anon key as `SupabaseConfig.swift`, safe to expose since
+every table it touches is gated by the RLS policies in `supabase/migrations`.
+
+## Monorepo Layout — Sharing Between iOS and Web
+Swift and TypeScript can't share code directly, so "one branch, two clients" here means: one
+Supabase backend both clients hit, plus a `packages/shared` TypeScript package that is the single
+source of truth for anything the *web* stack needs to encode as code (the iOS app encodes the same
+rules independently in Swift — keep the two in sync by hand when either changes):
+
+- **`supabase/`** — the actual source of truth: schema, RLS policies, and RPC functions (e.g.
+  `book_lesson_hours`, `cancel_booking`) that both clients call. This is the real shared layer;
+  everything below just mirrors it in each language.
+- **`packages/shared/`** — DB row types (`types.ts`), pure business rules ported from
+  `Models.swift`/`AppStore.swift` (24h cancellation window, hour-availability computation, display
+  formatting), and typed RPC call signatures (`rpc.ts`). Consumed by `web/` via an npm workspace
+  dependency (`@bookmyclass/shared`).
+- **`ios/`** and **`web/`** — the two clients. Each has its own screens/state/services layer, but
+  both should stay behavioral mirrors of each other and of the Modernist design in the `.dc.html`
+  files below — when a booking rule changes, update `Models.swift`/`AppStore.swift` *and*
+  `packages/shared`.
+
 ## About the Design Files
 The files in this bundle are **design references built in HTML** (Claude "Design Component" format — plain HTML/CSS/JS, no build step) — prototypes showing intended look, content, and interaction, not production code to copy directly. The task is to **recreate these designs in your target codebase's actual stack** (React Native, Flutter, SwiftUI, native Android, or web React — whichever this project uses, or the best fit if none exists yet) using that stack's own component/state patterns. Treat the HTML as the source of truth for layout, copy, states, and visual style — not as code to embed.
 

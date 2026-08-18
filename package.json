@@ -1,0 +1,15 @@
+{
+  "name": "bookmyclass",
+  "private": true,
+  "description": "Monorepo: native iOS app (ios/), web app (web/), shared TS types/business logic (packages/shared/), and the Supabase backend (supabase/) they both talk to.",
+  "workspaces": [
+    "packages/*",
+    "web"
+  ],
+  "scripts": {
+    "web:dev": "npm run dev --workspace web",
+    "web:build": "npm run build --workspace web",
+    "web:typecheck": "npm run typecheck --workspace web",
+    "shared:typecheck": "npm run typecheck --workspace @bookmyclass/shared"
+  }
+}

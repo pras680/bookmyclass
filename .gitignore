@@ -6,3 +6,8 @@ DerivedData/
 .swiftpm/
 supabase/.temp/
 supabase/.branches/
+
+node_modules/
+web/dist/
+web/.env
+
