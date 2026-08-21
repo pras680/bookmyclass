@@ -1,0 +1,325 @@
+/* App-specific chrome not covered by the generic design-system kit —
+   ported from the phone-shell mockup's inline <style> block in
+   "BookMyClass Modernist.dc.html" (the .shell/.status/.topbar/.tabbar/
+   .datechip/.slotcard/.statbox/.avail-row rules there), adapted from a
+   fixed 390x844 phone frame to a full-height responsive web layout. */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-neutral-200);
+}
+
+.app-shell {
+  max-width: 430px;
+  margin: 0 auto;
+  min-height: 100vh;
+  background: var(--color-bg);
+  border-left: 1px solid var(--color-divider);
+  border-right: 1px solid var(--color-divider);
+  display: flex;
+  flex-direction: column;
+}
+
+.status-bar {
+  height: 30px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  font-size: 12px;
+  font-weight: 800;
+  font-family: var(--font-heading);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 2px solid var(--color-divider);
+  flex: none;
+}
+
+.topbar h4 {
+  margin: 0;
+}
+
+.content {
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.tabbar {
+  flex: none;
+  display: flex;
+  border-top: 2px solid var(--color-divider);
+}
+
+.tabbtn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 10px 0 8px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-heading);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: var(--color-neutral-600);
+  position: relative;
+}
+
+.tabbtn.active {
+  color: var(--color-bg);
+  background: var(--color-accent);
+  border-radius: 999px;
+  margin: 4px 6px 0;
+}
+
+.datechip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--space-2) var(--space-1);
+  min-width: 40px;
+  border: 1px solid var(--color-divider);
+  font-size: 11px;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--color-text);
+}
+
+.datechip.active {
+  background: var(--color-text);
+  color: var(--color-bg);
+  border-color: var(--color-text);
+}
+
+.datechip .d {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.slotcard {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: var(--space-3);
+  border: 1px solid var(--color-divider);
+  gap: var(--space-3);
+}
+
+.slotcard .t {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 16px;
+}
+
+.statbox {
+  flex: 1;
+  border: 1px solid var(--color-divider);
+  padding: var(--space-3);
+}
+
+.statbox .n {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 22px;
+}
+
+.statbox .l {
+  font-size: 11px;
+  opacity: 0.65;
+}
+
+.avail-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-divider);
+  font-size: 13px;
+}
+
+/* — segmented control (Lesson/Clinic, All/Unpaid, etc.) — plain buttons,
+   same visual result as the ds kit's radio-based .seg/.seg-opt. */
+.seg {
+  display: flex;
+  border: 1px solid var(--color-divider);
+}
+
+.seg button {
+  flex: 1;
+  background: none;
+  border: none;
+  padding: 7px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--color-text);
+  font-family: inherit;
+}
+
+.seg button + button {
+  border-left: 1px solid var(--color-divider);
+}
+
+.seg button.active {
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
+
+/* — lesson-hour picker grid (Book/Schedule) — not in the generic ds kit,
+   which has no concept of an hourly availability grid. */
+.hour-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.hour-btn {
+  padding: 8px 0;
+  font-size: 12px;
+  border: 1px solid var(--color-divider);
+  background: var(--color-surface);
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--color-text);
+}
+
+.hour-btn.selected {
+  background: var(--color-neutral-900);
+  color: var(--color-bg);
+}
+
+.hour-btn:disabled {
+  color: color-mix(in srgb, var(--color-text) 27%, transparent);
+  cursor: not-allowed;
+}
+
+.hour-btn.booked {
+  background: var(--color-accent-100);
+}
+
+.hour-btn.blocked {
+  background: var(--color-neutral-100);
+}
+
+/* — month calendar (MonthCalendar.tsx) — ports CalendarView.swift. */
+.calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.calendar-header button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--color-text);
+  padding: 4px 8px;
+}
+
+.calendar-weekday-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.calendar-weekday-row span {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--color-text-muted, color-mix(in srgb, var(--color-text) 55%, transparent));
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.calendar-day {
+  height: 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 13px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--color-text);
+  font-family: inherit;
+}
+
+.calendar-day.today {
+  background: var(--color-surface);
+}
+
+.calendar-day.selected {
+  background: var(--color-neutral-900);
+  color: var(--color-bg);
+}
+
+.calendar-day .dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  visibility: hidden;
+}
+
+.calendar-day.marked .dot {
+  visibility: visible;
+}
+
+.row-between {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.stack-end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.text-muted-sm {
+  font-size: 12px;
+  color: color-mix(in srgb, var(--color-text) 55%, transparent);
+}
+
+.error-banner {
+  background: var(--color-accent-100);
+  color: var(--color-accent-800);
+  padding: var(--space-2) var(--space-3);
+  font-size: 12px;
+  border: 1px solid var(--color-accent);
+}

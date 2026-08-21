@@ -1,14 +1,14 @@
 import { useMemo, useState } from "react";
 import { dateOnlyFromDate, displayTime, isSlotFull, isSlotGroup, slotLocationDisplay, slotSpotsLabel, type Slot } from "@bookmyclass/shared";
 import { useAppStore } from "../../state/AppStore";
+import { MonthCalendar } from "../../components/MonthCalendar";
 
 type Filter = "Lesson" | "Clinic";
 
 /// Web counterpart to
 /// ios/BookMyClass/Sources/BookMyClass/Screens/Student/BookView.swift.
-/// Simplified: a native date picker stands in for the month calendar grid,
-/// and "make it weekly"/waitlist aren't ported yet (see AppStore.tsx's
-/// header comment for the fuller list of what's left).
+/// "Make it weekly"/waitlist aren't ported yet (see AppStore.tsx's header
+/// comment for the fuller list of what's left).
 export function BookScreen() {
   const store = useAppStore();
   const [filter, setFilter] = useState<Filter>("Lesson");
@@ -18,14 +18,15 @@ export function BookScreen() {
 
   const selectedDay = dateOnlyFromDate(store.selectedDate);
 
+  const markedDates = useMemo(() => new Set(store.slots.map((s) => s.date)), [store.slots]);
+
   const clinicSlots = useMemo(
     () => store.slots.filter((s) => s.date === selectedDay && s.type === "clinic"),
     [store.slots, selectedDay]
   );
 
-  function onDateChange(value: string) {
-    const [y, m, d] = value.split("-").map(Number);
-    store.setSelectedDate(new Date(y, (m ?? 1) - 1, d ?? 1));
+  function onSelectedDateChange(date: Date) {
+    store.setSelectedDate(date);
     setSelectedHours([]);
   }
 
@@ -67,7 +68,7 @@ export function BookScreen() {
 
   return (
     <>
-      <div className="segmented">
+      <div className="seg">
         {(["Lesson", "Clinic"] as Filter[]).map((f) => (
           <button key={f} className={f === filter ? "active" : ""} onClick={() => setFilter(f)}>
             {f}
@@ -76,16 +77,19 @@ export function BookScreen() {
       </div>
 
       <div className="card">
-        <div className="field">
-          <label>Date</label>
-          <input type="date" value={selectedDay} onChange={(e) => onDateChange(e.target.value)} />
-        </div>
+        <MonthCalendar
+          visibleMonth={store.visibleMonth}
+          selectedDate={store.selectedDate}
+          onVisibleMonthChange={store.setVisibleMonth}
+          onSelectedDateChange={onSelectedDateChange}
+          markedDates={markedDates}
+        />
       </div>
 
       {filter === "Lesson" ? (
         <>
           <div className="card">
-            <span className="muted">Tap one or more hours — they must be back-to-back.</span>
+            <span className="text-muted">Tap one or more hours — they must be back-to-back.</span>
             <div className="hour-grid">
               {Array.from({ length: store.bookableHourRange.end - store.bookableHourRange.start }, (_, i) => store.bookableHourRange.start + i).map(
                 (hour) => {
@@ -110,20 +114,25 @@ export function BookScreen() {
             <div className="card">
               <div className="row-between">
                 <div>
-                  <p className="heading">
+                  <p className="card-title">
                     {selectedHours.length} hour{selectedHours.length === 1 ? "" : "s"} selected
                   </p>
-                  <span className="muted">
+                  <span className="text-muted">
                     {hourLabel(Math.min(...selectedHours))} – {hourLabel(Math.max(...selectedHours) + 1)}
                   </span>
                 </div>
-                <p className="heading">${selectedHours.length * store.lessonHourlyRate}</p>
+                <p className="card-title">${selectedHours.length * store.lessonHourlyRate}</p>
               </div>
               <div className="field">
                 <label>Location</label>
-                <input value={locationText} onChange={(e) => setLocationText(e.target.value)} placeholder="e.g. Farrer Park Tennis Centre" />
+                <input
+                  className="input"
+                  value={locationText}
+                  onChange={(e) => setLocationText(e.target.value)}
+                  placeholder="e.g. Farrer Park Tennis Centre"
+                />
               </div>
-              <button className="btn btn-primary" disabled={isSubmitting || !locationText.trim()} onClick={submitLesson}>
+              <button className="btn btn-primary btn-block" disabled={isSubmitting || !locationText.trim()} onClick={submitLesson}>
                 {isSubmitting ? "Submitting…" : "Confirm Booking"}
               </button>
             </div>
@@ -131,24 +140,26 @@ export function BookScreen() {
         </>
       ) : (
         <>
-          {clinicSlots.length === 0 && <span className="muted">No open clinics on this day.</span>}
+          {clinicSlots.length === 0 && <span className="text-muted">No open clinics on this day.</span>}
           {clinicSlots.map((slot) => (
-            <div className="card" key={slot.id}>
-              <div className="row-between">
-                <div>
-                  <p className="heading">
-                    {displayTime(slot.start_time)} – {displayTime(slot.end_time)}
-                  </p>
-                  <span className="muted">Group clinic</span>
-                  {slotLocationDisplay(slot) && <div className="muted">{slotLocationDisplay(slot)}</div>}
-                  {isSlotGroup(slot) && <span className="tag tag-accent">{slotSpotsLabel(slot)}</span>}
-                </div>
-                <div className="stack-end">
-                  <p className="heading">${slot.price}</p>
-                  <button className="btn btn-primary" disabled={isSlotFull(slot) || isSubmitting} onClick={() => bookClinic(slot)}>
-                    {isSubmitting ? "…" : "Join"}
-                  </button>
-                </div>
+            <div className="slotcard" key={slot.id}>
+              <div>
+                <p className="t">
+                  {displayTime(slot.start_time)} – {displayTime(slot.end_time)}
+                </p>
+                <span className="text-muted">Group clinic</span>
+                {slotLocationDisplay(slot) && <div className="text-muted">{slotLocationDisplay(slot)}</div>}
+                {isSlotGroup(slot) && (
+                  <div style={{ marginTop: 4 }}>
+                    <span className="tag tag-accent">{slotSpotsLabel(slot)}</span>
+                  </div>
+                )}
+              </div>
+              <div className="stack-end">
+                <p className="t">${slot.price}</p>
+                <button className="btn btn-primary" disabled={isSlotFull(slot) || isSubmitting} onClick={() => bookClinic(slot)}>
+                  {isSubmitting ? "…" : "Join"}
+                </button>
               </div>
             </div>
           ))}

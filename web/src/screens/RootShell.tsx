@@ -36,11 +36,14 @@ export function RootShell() {
 
   return (
     <div className="app-shell">
-      <div className="top-bar">
-        <h1>{activeTab}</h1>
+      <div className="status-bar">
+        <span>BookMyClass</span>
+        <span style={{ color: "var(--color-accent)" }}>●</span>
+      </div>
+      <div className="topbar">
+        <h4>{activeTab}</h4>
         {unreadNotificationCount > 0 && <span className="tag tag-accent">{unreadNotificationCount}</span>}
       </div>
-      <hr className="hr" />
       <div className="content">
         {errorMessage && (
           <div className="error-banner" onClick={() => setErrorMessage(null)} style={{ cursor: "pointer" }}>
@@ -60,16 +63,15 @@ export function RootShell() {
           </>
         )}
       </div>
-      <hr className="hr" />
-      <div className="tab-bar">
+      <div className="tabbar">
         {isCoach
           ? coachTabs.map((tab) => (
-              <button key={tab} className={tab === coachTab ? "active" : ""} onClick={() => setCoachTab(tab)}>
+              <button key={tab} className={`tabbtn ${tab === coachTab ? "active" : ""}`} onClick={() => setCoachTab(tab)}>
                 {tab}
               </button>
             ))
           : studentTabs.map((tab) => (
-              <button key={tab} className={tab === studentTab ? "active" : ""} onClick={() => setStudentTab(tab)}>
+              <button key={tab} className={`tabbtn ${tab === studentTab ? "active" : ""}`} onClick={() => setStudentTab(tab)}>
                 {tab}
               </button>
             ))}

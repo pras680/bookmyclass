@@ -1,5 +1,7 @@
-import { dateOnlyFromDate, displayTime } from "@bookmyclass/shared";
+import { useMemo } from "react";
+import { displayTime, dateOnlyFromDate } from "@bookmyclass/shared";
 import { useAppStore } from "../../state/AppStore";
+import { MonthCalendar } from "../../components/MonthCalendar";
 
 /// Web counterpart to
 /// ios/BookMyClass/Sources/BookMyClass/Screens/Coach/CoachScheduleView.swift —
@@ -8,24 +10,24 @@ import { useAppStore } from "../../state/AppStore";
 export function CoachScheduleScreen() {
   const store = useAppStore();
   const selectedDay = dateOnlyFromDate(store.selectedDate);
-
-  function onDateChange(value: string) {
-    const [y, m, d] = value.split("-").map(Number);
-    store.setSelectedDate(new Date(y, (m ?? 1) - 1, d ?? 1));
-  }
+  const markedDates = useMemo(() => new Set(store.slots.map((s) => s.date)), [store.slots]);
 
   const hourLabel = (hour: number) => displayTime(`${String(hour % 24).padStart(2, "0")}:00:00`);
 
   return (
     <>
       <div className="card">
-        <div className="field">
-          <label>Date</label>
-          <input type="date" value={selectedDay} onChange={(e) => onDateChange(e.target.value)} />
-        </div>
+        <MonthCalendar
+          visibleMonth={store.visibleMonth}
+          selectedDate={store.selectedDate}
+          onVisibleMonthChange={store.setVisibleMonth}
+          onSelectedDateChange={store.setSelectedDate}
+          markedDates={markedDates}
+        />
       </div>
 
       <div className="card">
+        <p className="card-title">{store.selectedDate.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}</p>
         <div className="hour-grid">
           {Array.from({ length: store.bookableHourRange.end - store.bookableHourRange.start }, (_, i) => store.bookableHourRange.start + i).map(
             (hour) => {

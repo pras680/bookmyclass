@@ -35,15 +35,15 @@ export function BookingsScreen() {
         <div className="row-between">
           <div>
             {slot && (
-              <p className="heading">
+              <p className="card-title">
                 {displayDate(slot.date)} · {displayTime(slot.start_time)}
               </p>
             )}
-            <span className="muted">{slot?.type === "clinic" ? "Group clinic" : "Private lesson"}</span>
-            {slot && slotLocationDisplay(slot) && <div className="muted">{slotLocationDisplay(slot)}</div>}
+            <span className="text-muted">{slot?.type === "clinic" ? "Group clinic" : "Private lesson"}</span>
+            {slot && slotLocationDisplay(slot) && <div className="text-muted">{slotLocationDisplay(slot)}</div>}
           </div>
           <div className="stack-end">
-            <p className="heading">${booking.price}</p>
+            <p className="card-title">${booking.price}</p>
             <span className="tag tag-neutral">{bookingStatusDisplayName[booking.status]}</span>
           </div>
         </div>
@@ -64,14 +64,14 @@ export function BookingsScreen() {
 
   return (
     <>
-      <p className="heading">Upcoming</p>
-      {upcoming.length === 0 && <span className="muted">No upcoming bookings.</span>}
+      <p className="card-title">Upcoming</p>
+      {upcoming.length === 0 && <span className="text-muted">No upcoming bookings.</span>}
       {upcoming.map((b) => (
         <BookingCard key={b.id} booking={b} />
       ))}
 
-      <p className="heading">Past</p>
-      {past.length === 0 && <span className="muted">Nothing here yet.</span>}
+      <p className="card-title">Past</p>
+      {past.length === 0 && <span className="text-muted">Nothing here yet.</span>}
       {past.map((b) => (
         <BookingCard key={b.id} booking={b} />
       ))}

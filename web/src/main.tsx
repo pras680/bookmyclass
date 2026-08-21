@@ -3,8 +3,8 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import { AppStoreProvider } from "./state/AppStore";
-import "./styles/tokens.css";
-import "./styles/app.css";
+import "./styles/design-system.css";
+import "./styles/shell.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

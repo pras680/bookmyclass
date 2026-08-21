@@ -205,6 +205,19 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     [fetchProfile, fetchCourts, fetchSlots, fetchBookings, fetchBlockedHours, fetchNotifications, subscribeRealtime, visibleMonth]
   );
 
+  const isSignedInRef = useRef(false);
+  isSignedInRef.current = isSignedIn;
+
+  useEffect(() => {
+    // Re-fetch the month-scoped data whenever the calendar's visible month
+    // changes — mirrors BookView's .onChange(of: store.visibleMonth) in the
+    // iOS app. Skipped before sign-in since RLS would just reject it.
+    if (!isSignedInRef.current) return;
+    void fetchSlots(visibleMonth);
+    void fetchBlockedHours(visibleMonth);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visibleMonth]);
+
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((_event, newSession) => {
       setSession(newSession);

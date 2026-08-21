@@ -36,30 +36,30 @@ export function CoachOverviewScreen() {
     <>
       <div style={{ display: "flex", gap: "var(--space-2)" }}>
         <div className="card" style={{ flex: 1 }}>
-          <span className="muted">Sessions today</span>
-          <p className="heading">{todaysConfirmed.length}</p>
+          <span className="text-muted">Sessions today</span>
+          <p className="card-title">{todaysConfirmed.length}</p>
         </div>
         <div className="card" style={{ flex: 1 }}>
-          <span className="muted">Revenue this week</span>
-          <p className="heading">${revenueThisWeek}</p>
+          <span className="text-muted">Revenue this week</span>
+          <p className="card-title">${revenueThisWeek}</p>
         </div>
       </div>
 
-      <p className="heading">Pending approval</p>
-      {pending.length === 0 && <span className="muted">No pending requests.</span>}
+      <p className="card-title">Pending approval</p>
+      {pending.length === 0 && <span className="text-muted">No pending requests.</span>}
       {pending.map((b) => (
         <div className="card" key={b.id}>
           <div className="row-between">
             <div>
-              <p className="heading">{b.student?.full_name ?? "A student"}</p>
+              <p className="card-title">{b.student?.full_name ?? "A student"}</p>
               {b.slot && (
-                <span className="muted">
+                <span className="text-muted">
                   {displayDate(b.slot.date)} · {displayTime(b.slot.start_time)}
                 </span>
               )}
-              {b.slot && slotLocationDisplay(b.slot) && <div className="muted">{slotLocationDisplay(b.slot)}</div>}
+              {b.slot && slotLocationDisplay(b.slot) && <div className="text-muted">{slotLocationDisplay(b.slot)}</div>}
             </div>
-            <p className="heading">${b.price}</p>
+            <p className="card-title">${b.price}</p>
           </div>
           <div style={{ display: "flex", gap: "var(--space-2)" }}>
             <button className="btn btn-primary" disabled={busyId === b.id} onClick={() => respond(b, true)}>
@@ -72,17 +72,17 @@ export function CoachOverviewScreen() {
         </div>
       ))}
 
-      <p className="heading">Today's schedule</p>
-      {todaysConfirmed.length === 0 && <span className="muted">Nothing confirmed for today yet.</span>}
+      <p className="card-title">Today's schedule</p>
+      {todaysConfirmed.length === 0 && <span className="text-muted">Nothing confirmed for today yet.</span>}
       {todaysConfirmed.map((b) => (
         <div className="card" key={b.id}>
-          <p className="heading">{b.student?.full_name ?? "A student"}</p>
+          <p className="card-title">{b.student?.full_name ?? "A student"}</p>
           {b.slot && (
-            <span className="muted">
+            <span className="text-muted">
               {displayTime(b.slot.start_time)} – {displayTime(b.slot.end_time)}
             </span>
           )}
-          {b.slot && slotLocationDisplay(b.slot) && <div className="muted">{slotLocationDisplay(b.slot)}</div>}
+          {b.slot && slotLocationDisplay(b.slot) && <div className="text-muted">{slotLocationDisplay(b.slot)}</div>}
         </div>
       ))}
     </>

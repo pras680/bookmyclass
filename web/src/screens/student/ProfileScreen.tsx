@@ -32,14 +32,14 @@ export function ProfileScreen() {
         >
           {initials}
         </div>
-        <p className="heading">{profile.full_name}</p>
-        <span className="muted">Member since {new Date(profile.member_since).toLocaleDateString()}</span>
+        <p className="card-title">{profile.full_name}</p>
+        <span className="text-muted">Member since {new Date(profile.member_since).toLocaleDateString()}</span>
       </div>
 
       <div className="card">
-        <p className="heading">Contact</p>
-        <span className="muted">{profile.email ?? "No email on file"}</span>
-        <span className="muted">{profile.phone ?? "No phone on file"}</span>
+        <p className="card-title">Contact</p>
+        <span className="text-muted">{profile.email ?? "No email on file"}</span>
+        <span className="text-muted">{profile.phone ?? "No phone on file"}</span>
       </div>
 
       <button className="btn btn-secondary" onClick={() => void signOut()}>
