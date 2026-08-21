@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    html,body{ margin:0; font-family:'Manrope',sans-serif; -webkit-font-smoothing:antialiased; }
+    *{ box-sizing:border-box; }
+    input:focus, button:focus-visible{ outline:2px solid #3457FF; outline-offset:1px; }
+    @keyframes bmc-scroll{ from{ transform:translateX(0); } to{ transform:translateX(-50%); } }
+    @keyframes bmc-pop{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:translateY(0); } }
+  </style>
+</helmet>
+
+<div style="min-height:100vh;background:#F5F6FB;color:#12172B;">
+
+<sc-if value="{{ isLogin }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;min-height:100vh;">
+  <section style="background:linear-gradient(135deg,#3457FF,#22319E);color:#FFFFFF;padding:28px 20px 32px;flex:none;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"></rect><path d="M3 9h18M8 2v4M16 2v4M8 14h.01M12 14h.01M16 14h.01"></path></svg>
+      <div>
+        <h1 style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:clamp(30px,8vw,40px);line-height:1;letter-spacing:-.02em;margin:0;">BookMyClass</h1>
+        <p style="font-size:13.5px;line-height:1.4;margin:6px 0 0;color:rgba(255,255,255,.82);">Scheduling, stringing and payments for coaches and athletes</p>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:22px;">
+      <div style="display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:8px 12px;font-size:12.5px;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M3 9h18M8 2v4M16 2v4"></path></svg>
+        {{ todayLabel }}
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:8px 12px;font-size:12.5px;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.5a4 4 0 1 1 1.1-7.85 5 5 0 0 1 9.7 1.6A3.5 3.5 0 0 1 16.5 17H6.5"></path><circle cx="18" cy="6" r="3"></circle></svg>
+        68°F · Clear
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:8px 12px;font-size:12.5px;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+        Courts open 7 AM – 8 PM
+      </div>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;align-items:center;padding:24px 20px 48px;background:#F5F6FB;flex:1;">
+    <div style="width:100%;max-width:400px;background:#FFFFFF;border:1px solid #E6E8F0;border-radius:20px;padding:32px;box-shadow:0 20px 40px -20px rgba(18,23,43,.15);">
+      <h2 style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:26px;margin:0 0 6px;letter-spacing:-.01em;">{{ heading }}</h2>
+      <p style="font-size:14.5px;color:#6B7186;margin:0 0 22px;">{{ lede }}</p>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#F0F1F7;border-radius:12px;padding:4px;">
+        <button type="button" style="{{ coachTabStyle }}" onClick="{{ selectCoach }}">Coach</button>
+        <button type="button" style="{{ studentTabStyle }}" onClick="{{ selectStudent }}">Student</button>
+      </div>
+
+      <div style="margin-top:18px;">
+        <label style="display:block;font-size:12.5px;font-weight:600;color:#6B7186;margin-bottom:6px;">Email</label>
+        <input type="email" placeholder="you@example.com" style="width:100%;padding:11px 13px;border:1px solid #E6E8F0;border-radius:10px;font-size:14.5px;font-family:inherit;">
+      </div>
+      <div style="margin-top:14px;">
+        <label style="display:block;font-size:12.5px;font-weight:600;color:#6B7186;margin-bottom:6px;">Password</label>
+        <input type="password" placeholder="••••••••" style="width:100%;padding:11px 13px;border:1px solid #E6E8F0;border-radius:10px;font-size:14.5px;font-family:inherit;">
+      </div>
+
+      <sc-if value="{{ isStudent }}" hint-placeholder-val="{{ false }}">
+        <div style="margin-top:14px;">
+          <label style="display:block;font-size:12.5px;font-weight:600;color:#6B7186;margin-bottom:6px;">Invite code</label>
+          <input type="text" placeholder="e.g. COACH-7F3K" style="width:100%;padding:11px 13px;border:1px solid #E6E8F0;border-radius:10px;font-size:14.5px;font-family:inherit;">
+          <p style="font-size:12.5px;color:#9096AC;margin:6px 0 0;">Get this from your coach — it links your bookings to their schedule.</p>
+        </div>
+      </sc-if>
+
+      <button type="button" onClick="{{ handleSignIn }}" style="width:100%;margin-top:22px;padding:13px;background:#3457FF;color:#FFFFFF;border:none;border-radius:10px;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer;" style-hover="background:#2B46E0;">{{ submitLabel }}</button>
+
+      <p style="font-size:13.5px;text-align:center;margin:18px 0 0;color:#6B7186;">{{ footerPrompt }} <a onClick="{{ toggleMode }}" style="color:#3457FF;font-weight:600;cursor:pointer;text-decoration:none;" style-hover="text-decoration:underline;">{{ footerAction }}</a></p>
+    </div>
+  </section>
+</div>
+</sc-if>
+
+<sc-if value="{{ isApp }}" hint-placeholder-val="{{ false }}">
+<div style="{{ appShellStyle }}">
+    <div style="{{ mobileTopBarStyle }}">
+      <div style="display:flex;align-items:center;gap:8px;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF6B4A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"></rect><path d="M3 9h18M8 2v4M16 2v4"></path></svg>
+        BookMyClass
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(255,255,255,.08);border-radius:9px;padding:3px;">
+          <button type="button" style="{{ roleSwitchCoachStyle }}" onClick="{{ switchToCoach }}">Coach</button>
+          <button type="button" style="{{ roleSwitchStudentStyle }}" onClick="{{ switchToStudent }}">Student</button>
+        </div>
+        <button type="button" onClick="{{ signOut }}" aria-label="Sign out" style="padding:8px;background:transparent;border:1px solid rgba(255,255,255,.25);color:rgba(255,255,255,.85);border-radius:9px;display:flex;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="M16 17l5-5-5-5"></path><path d="M21 12H9"></path></svg>
+        </button>
+      </div>
+    </div>
+  <main style="{{ mainStyle }}">
+
+    <sc-if value="{{ isScheduleTab }}" hint-placeholder-val="{{ true }}">
+      <h1 style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:28px;margin:0;letter-spacing:-.01em;">{{ scheduleTitle }}</h1>
+      <p style="font-size:14.5px;color:#6B7186;margin:6px 0 28px;">{{ scheduleLede }}</p>
+
+      <div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;">
+        <sc-for list="{{ days }}" as="d" hint-placeholder-count="7">
+          <button type="button" onClick="{{ d.onClick }}" style="{{ d.style }}">
+            <span style="display:block;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;opacity:.75;">{{ d.weekday }}</span>
+            <span style="display:block;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:20px;margin-top:2px;">{{ d.dayNum }}</span>
+          </button>
+        </sc-for>
+      </div>
+
+      <sc-if value="{{ isCoach }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px;">
+          <p style="font-size:13.5px;color:#6B7186;margin:0;">Tap a slot to toggle it open or blocked for students.</p>
+          <button type="button" onClick="{{ blockFullDay }}" style="padding:9px 16px;background:#FFE7E0;color:#B8391C;border:none;border-radius:10px;font-family:inherit;font-weight:600;font-size:13.5px;cursor:pointer;" style-hover="background:#FFD9CC;">Block full day</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{ isStudent }}" hint-placeholder-val="{{ false }}">
+        <p style="font-size:13.5px;color:#6B7186;margin:24px 0 0;">Select one or more open slots, then submit your booking request.</p>
+      </sc-if>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:16px;">
+        <sc-for list="{{ slots }}" as="slot" hint-placeholder-count="14">
+          <button type="button" disabled="{{ slot.disabled }}" onClick="{{ slot.onClick }}" style="{{ slot.style }}">
+            <span style="display:block;font-weight:700;font-size:14.5px;">{{ slot.label }}</span>
+            <span style="display:block;font-size:11px;margin-top:3px;">{{ slot.statusLabel }}</span>
+          </button>
+        </sc-for>
+      </div>
+
+      <sc-if value="{{ isCoach }}" hint-placeholder-val="{{ true }}">
+        <button type="button" onClick="{{ submitAvailability }}" style="margin-top:24px;padding:13px 26px;background:#3457FF;color:#FFFFFF;border:none;border-radius:10px;font-family:inherit;font-weight:700;font-size:14.5px;cursor:pointer;" style-hover="background:#2B46E0;">Save availability</button>
+      </sc-if>
+      <sc-if value="{{ isStudent }}" hint-placeholder-val="{{ false }}">
+        <button type="button" disabled="{{ noSelection }}" onClick="{{ submitBooking }}" style="{{ bookingSubmitStyle }}">{{ bookingSubmitLabel }}</button>
+      </sc-if>
+
+      <sc-if value="{{ scheduleMessage }}" hint-placeholder-val="{{ false }}">
+        <p style="margin-top:16px;padding:12px 16px;background:#DFF7F1;color:#0C7B67;border-radius:10px;font-size:14px;font-weight:600;animation:bmc-pop .25s ease;">{{ scheduleMessage }}</p>
+      </sc-if>
+    </sc-if>
+
+    <sc-if value="{{ isStringingTab }}" hint-placeholder-val="{{ false }}">
+      <h1 style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:28px;margin:0;letter-spacing:-.01em;">Stringing</h1>
+      <p style="font-size:14.5px;color:#6B7186;margin:6px 0 28px;">{{ stringingLede }}</p>
+
+      <sc-if value="{{ isStudent }}" hint-placeholder-val="{{ false }}">
+        <div style="background:#FFFFFF;border:1px solid #E6E8F0;border-radius:16px;padding:22px;margin-bottom:28px;">
+          <h3 style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;margin:0 0 16px;">New stringing request</h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+            <div>
+              <label style="display:block;font-size:12.5px;font-weight:600;color:#6B7186;margin-bottom:6px;">Racquet model</label>
+              <input type="text" placeholder="e.g. Yonex Ezone 98" value="{{ stringForm.racquet }}" onChange="{{ onRacquetChange }}" style="width:100%;padding:10px 12px;border:1px solid #E6E8F0;border-radius:10px;font-size:14px;font-family:inherit;">
+            </div>
+            <div>
+              <label style="display:block;font-size:12.5px;font-weight:600;color:#6B7186;margin-bottom:6px;">Drop-off date</label>
+              <input type="date" value="{{ stringForm.date }}" onChange="{{ onDateChange }}" style="width:100%;padding:10px 12px;border:1px solid #E6E8F0;border-radius:10px;font-size:14px;font-family:inherit;">
+            </div>
+          </div>
+          <button type="button" disabled="{{ stringFormInvalid }}" onClick="{{ submitStringRequest }}" style="{{ stringSubmitStyle }}">Submit request</button>
+        </div>
+
+        <h3 style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;margin:0 0 14px;">Your requests</h3>
+      </sc-if>
+
+      <sc-if value="{{ isCoach }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;gap:8px;margin-bottom:18px;">
+          <sc-for list="{{ stringFilters }}" as="f" hint-placeholder-count="5">
+            <button type="button" onClick="{{ f.onClick }}" style="{{ f.style }}">{{ f.label }}</button>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <sc-for list="{{ stringingList }}" as="r" hint-placeholder-count="3">
+          <div style="background:#FFFFFF;border:1px solid #E6E8F0;border-radius:14px;padding:16px 18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+            <div style="flex:1;min-width:180px;">
+              <p style="margin:0;font-weight:700;font-size:15px;">{{ r.racquet }}</p>
+              <p style="margin:4px 0 0;font-size:13px;color:#6B7186;">{{ r.subLine }}</p>
+            </div>
+            <span style="{{ r.statusBadgeStyle }}">{{ r.statusLabel }}</span>
+            <span style="{{ r.paymentBadgeStyle }}">{{ r.paymentLabel }}</span>
+            <sc-if value="{{ r.actionLabel }}" hint-placeholder-val="{{ false }}">
+              <button type="button" onClick="{{ r.onAction }}" style="padding:9px 14px;background:#12172B;color:#FFFFFF;border:none;border-radius:9px;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer;" style-hover="background:#2A2F45;">{{ r.actionLabel }}</button>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isPaymentsTab }}" hint-placeholder-val="{{ false }}">
+      <h1 style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:28px;margin:0;letter-spacing:-.01em;">Payments</h1>
+      <p style="font-size:14.5px;color:#6B7186;margin:6px 0 24px;">{{ paymentsLede }}</p>
+
+      <sc-if value="{{ isCoach }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;">
+          <sc-for list="{{ studentFilters }}" as="sf" hint-placeholder-count="4">
+            <button type="button" onClick="{{ sf.onClick }}" style="{{ sf.style }}">{{ sf.label }}</button>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <h3 style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;margin:0 0 12px;display:flex;align-items:center;gap:10px;">Pending
+        <sc-if value="{{ pendingTotalLabel }}" hint-placeholder-val="{{ false }}"><span style="font-family:'Manrope',sans-serif;font-weight:600;font-size:13px;color:#B8391C;background:#FFE7E0;padding:4px 10px;border-radius:999px;">{{ pendingTotalLabel }}</span></sc-if>
+      </h3>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:26px;">
+        <sc-for list="{{ pendingPayments }}" as="r" hint-placeholder-count="2">
+          <div style="background:#FFFFFF;border:1px solid #E6E8F0;border-radius:14px;padding:16px 18px;">
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+              <div style="flex:1;min-width:160px;">
+                <p style="margin:0;font-weight:700;font-size:15px;">{{ r.title }}</p>
+                <p style="margin:4px 0 0;font-size:13px;color:#6B7186;">{{ r.subLine }}</p>
+              </div>
+              <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:17px;">{{ r.amount }}</span>
+              <span style="{{ r.paymentBadgeStyle }}">{{ r.paymentLabel }}</span>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+              <sc-for list="{{ r.actions }}" as="a" hint-placeholder-count="0">
+                <button type="button" onClick="{{ a.onClick }}" style="{{ a.style }}">{{ a.label }}</button>
+              </sc-for>
+            </div>
+          </div>
+        </sc-for>
+        <sc-if value="{{ noPending }}" hint-placeholder-val="{{ false }}"><p style="font-size:14px;color:#9096AC;margin:0;">No pending payments.</p></sc-if>
+      </div>
+
+      <h3 style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;margin:0 0 12px;">Completed</h3>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <sc-for list="{{ completedPayments }}" as="r" hint-placeholder-count="2">
+          <div style="background:#FFFFFF;border:1px solid #E6E8F0;border-radius:14px;padding:16px 18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+            <div style="flex:1;min-width:160px;">
+              <p style="margin:0;font-weight:700;font-size:15px;">{{ r.title }}</p>
+              <p style="margin:4px 0 0;font-size:13px;color:#6B7186;">{{ r.subLine }}</p>
+            </div>
+            <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;">{{ r.amount }}</span>
+            <span style="{{ r.paymentBadgeStyle }}">{{ r.paymentLabel }}</span>
+          </div>
+        </sc-for>
+        <sc-if value="{{ noCompleted }}" hint-placeholder-val="{{ false }}"><p style="font-size:14px;color:#9096AC;margin:0;">No completed payments yet.</p></sc-if>
+      </div>
+
+      <sc-if value="{{ hasCancelled }}" hint-placeholder-val="{{ false }}">
+        <h3 style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;margin:26px 0 12px;">Cancelled</h3>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <sc-for list="{{ cancelledRows }}" as="r" hint-placeholder-count="1">
+            <div style="background:#FFFFFF;border:1px solid #E6E8F0;border-radius:14px;padding:16px 18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;opacity:.75;">
+              <div style="flex:1;min-width:160px;">
+                <p style="margin:0;font-weight:700;font-size:15px;text-decoration:line-through;">{{ r.title }}</p>
+                <p style="margin:4px 0 0;font-size:13px;color:#6B7186;">{{ r.subLine }}</p>
+              </div>
+              <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;text-decoration:line-through;">{{ r.amount }}</span>
+              <span style="{{ r.paymentBadgeStyle }}">{{ r.paymentLabel }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ qrOpen }}" hint-placeholder-val="{{ false }}">
+        <div style="position:fixed;inset:0;background:rgba(18,23,43,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:20;">
+          <div style="background:#FFFFFF;border-radius:18px;padding:24px;width:100%;max-width:340px;text-align:center;animation:bmc-pop .2s ease;">
+            <p style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;margin:0;">Pay Dana Cole</p>
+            <p style="font-size:13px;color:#6B7186;margin:6px 0 0;">{{ qrSubLine }}</p>
+            <p style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:32px;margin:14px 0 4px;">{{ qrAmount }}</p>
+            <p style="font-size:12.5px;color:#6B7186;margin:0 0 16px;">Scan with your banking app · PayNow</p>
+            <div style="display:flex;justify-content:center;">
+              <x-import component-from-global-scope="image-slot" from="./image-slot.js" id="coach-paynow-qr" shape="rounded" placeholder="Coach's PayNow QR code" hint-size="200px,200px" style="width:200px;height:200px;"></x-import>
+            </div>
+            <button type="button" onClick="{{ confirmQrPaid }}" style="width:100%;margin-top:18px;padding:12px;background:#3457FF;color:#FFFFFF;border:none;border-radius:10px;font-family:inherit;font-weight:700;font-size:14.5px;cursor:pointer;" style-hover="background:#2B46E0;">I've paid — notify coach</button>
+            <button type="button" onClick="{{ closeQr }}" style="width:100%;margin-top:8px;padding:11px;background:transparent;color:#6B7186;border:1px solid #E6E8F0;border-radius:10px;font-family:inherit;font-weight:600;font-size:14px;cursor:pointer;">Close</button>
+          </div>
+        </div>
+      </sc-if>
+    </sc-if>
+
+    <sc-if value="{{ isProfileTab }}" hint-placeholder-val="{{ false }}">
+      <h1 style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:28px;margin:0;letter-spacing:-.01em;">Profile</h1>
+      <p style="font-size:14.5px;color:#6B7186;margin:6px 0 28px;">{{ profileLede }}</p>
+
+      <sc-if value="{{ isCoach }}" hint-placeholder-val="{{ true }}">
+        <div style="background:#FFFFFF;border:1px solid #E6E8F0;border-radius:16px;padding:26px;max-width:640px;">
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;">
+            <div style="width:56px;height:56px;border-radius:50%;background:#EEF1FF;color:#3457FF;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:20px;">DC</div>
+            <div>
+              <p style="margin:0;font-weight:700;font-size:17px;">Dana Cole</p>
+              <p style="margin:2px 0 0;font-size:13.5px;color:#6B7186;">Tennis coach · 8 years experience</p>
+            </div>
+          </div>
+
+          <div style="{{ profileGridStyle }}">
+            <div><label style="display:block;font-size:12px;font-weight:600;color:#6B7186;margin-bottom:6px;">Email</label><input value="dana.cole@example.com" style="width:100%;padding:10px 12px;border:1px solid #E6E8F0;border-radius:10px;font-size:14px;font-family:inherit;"></div>
+            <div><label style="display:block;font-size:12px;font-weight:600;color:#6B7186;margin-bottom:6px;">Phone</label><input value="(555) 214-7788" style="width:100%;padding:10px 12px;border:1px solid #E6E8F0;border-radius:10px;font-size:14px;font-family:inherit;"></div>
+            <div><label style="display:block;font-size:12px;font-weight:600;color:#6B7186;margin-bottom:6px;">Specialty</label><input value="Tennis, junior development" style="width:100%;padding:10px 12px;border:1px solid #E6E8F0;border-radius:10px;font-size:14px;font-family:inherit;"></div>
+            <div><label style="display:block;font-size:12px;font-weight:600;color:#6B7186;margin-bottom:6px;">Hourly rate</label><input value="$65 / hour" style="width:100%;padding:10px 12px;border:1px solid #E6E8F0;border-radius:10px;font-size:14px;font-family:inherit;"></div>
+          </div>
+
+          <label style="display:block;font-size:12px;font-weight:600;color:#6B7186;margin:14px 0 6px;">Bio</label>
+          <textarea rows="3" style="width:100%;padding:10px 12px;border:1px solid #E6E8F0;border-radius:10px;font-size:14px;font-family:inherit;resize:vertical;">USPTA-certified coach focused on junior and adult development. Former Division I player.</textarea>
+
+          <label style="display:block;font-size:12px;font-weight:600;color:#6B7186;margin:14px 0 6px;">Certifications</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <sc-for list="{{ coachCerts }}" as="c" hint-placeholder-count="3"><span style="background:#EEF1FF;color:#3457FF;padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:600;">{{ c }}</span></sc-for>
+          </div>
+
+          <label style="display:block;font-size:12px;font-weight:600;color:#6B7186;margin:14px 0 6px;">Preferred court locations</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <sc-for list="{{ coachLocations }}" as="loc" hint-placeholder-count="2"><span style="background:#DFF7F1;color:#0C7B67;padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:600;">{{ loc }}</span></sc-for>
+          </div>
+
+          <label style="display:block;font-size:12px;font-weight:600;color:#6B7186;margin:14px 0 6px;">Your invite code</label>
+          <div style="display:flex;align-items:center;gap:10px;background:#F5F6FB;border:1px dashed #C9CDE0;border-radius:10px;padding:10px 14px;">
+            <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;letter-spacing:.05em;font-size:15px;flex:1;">COACH-7F3K</span>
+            <button type="button" onClick="{{ copyInviteCode }}" style="padding:7px 12px;background:#12172B;color:#FFFFFF;border:none;border-radius:8px;font-family:inherit;font-weight:600;font-size:12.5px;cursor:pointer;">{{ copyLabel }}</button>
+          </div>
+
+          <button type="button" style="margin-top:22px;padding:12px 24px;background:#3457FF;color:#FFFFFF;border:none;border-radius:10px;font-family:inherit;font-weight:700;font-size:14.5px;cursor:pointer;" style-hover="background:#2B46E0;">Save changes</button>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isStudent }}" hint-placeholder-val="{{ false }}">
+        <div style="background:#FFFFFF;border:1px solid #E6E8F0;border-radius:16px;padding:26px;max-width:640px;">
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;">
+            <div style="width:56px;height:56px;border-radius:50%;background:#FFE7E0;color:#B8391C;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:20px;">MC</div>
+            <div>
+              <p style="margin:0;font-weight:700;font-size:17px;">Maya Chen</p>
+              <p style="margin:2px 0 0;font-size:13.5px;color:#6B7186;">Coached by Dana Cole · joined via COACH-7F3K</p>
+            </div>
+          </div>
+
+          <div style="{{ profileGridStyle }}">
+            <div><label style="display:block;font-size:12px;font-weight:600;color:#6B7186;margin-bottom:6px;">Email</label><input value="maya.chen@example.com" style="width:100%;padding:10px 12px;border:1px solid #E6E8F0;border-radius:10px;font-size:14px;font-family:inherit;"></div>
+            <div><label style="display:block;font-size:12px;font-weight:600;color:#6B7186;margin-bottom:6px;">Phone</label><input value="(555) 902-4471" style="width:100%;padding:10px 12px;border:1px solid #E6E8F0;border-radius:10px;font-size:14px;font-family:inherit;"></div>
+            <div><label style="display:block;font-size:12px;font-weight:600;color:#6B7186;margin-bottom:6px;">Skill level</label><input value="Intermediate" style="width:100%;padding:10px 12px;border:1px solid #E6E8F0;border-radius:10px;font-size:14px;font-family:inherit;"></div>
+            <div><label style="display:block;font-size:12px;font-weight:600;color:#6B7186;margin-bottom:6px;">Racquet</label><input value="Yonex Ezone 98" style="width:100%;padding:10px 12px;border:1px solid #E6E8F0;border-radius:10px;font-size:14px;font-family:inherit;"></div>
+          </div>
+
+          <label style="display:block;font-size:12px;font-weight:600;color:#6B7186;margin:14px 0 6px;">Preferred court locations</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <sc-for list="{{ studentLocations }}" as="loc" hint-placeholder-count="2"><span style="background:#DFF7F1;color:#0C7B67;padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:600;">{{ loc }}</span></sc-for>
+          </div>
+
+          <div style="{{ profileGridStyle }}margin-top:14px;">
+            <div><label style="display:block;font-size:12px;font-weight:600;color:#6B7186;margin-bottom:6px;">Emergency contact</label><input value="Lin Chen — (555) 902-1120" style="width:100%;padding:10px 12px;border:1px solid #E6E8F0;border-radius:10px;font-size:14px;font-family:inherit;"></div>
+            <div><label style="display:block;font-size:12px;font-weight:600;color:#6B7186;margin-bottom:6px;">Birthday</label><input value="March 12, 2011" style="width:100%;padding:10px 12px;border:1px solid #E6E8F0;border-radius:10px;font-size:14px;font-family:inherit;"></div>
+          </div>
+
+          <button type="button" style="margin-top:22px;padding:12px 24px;background:#3457FF;color:#FFFFFF;border:none;border-radius:10px;font-family:inherit;font-weight:700;font-size:14.5px;cursor:pointer;" style-hover="background:#2B46E0;">Save changes</button>
+        </div>
+      </sc-if>
+    </sc-if>
+
+  </main>
+
+    <nav style="{{ mobileBottomNavStyle }}">
+      <button type="button" onClick="{{ goSchedule }}" style="{{ bottomNavScheduleStyle }}">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M3 9h18M8 2v4M16 2v4"></path></svg>
+        Schedule
+      </button>
+      <button type="button" onClick="{{ goStringing }}" style="{{ bottomNavStringingStyle }}">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="17" r="3"></circle><circle cx="17" cy="7" r="3"></circle><path d="M9.2 14.8 14.8 9.2"></path></svg>
+        Stringing
+      </button>
+      <button type="button" onClick="{{ goPayments }}" style="{{ bottomNavPaymentsStyle }}">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v10M9.5 9.5c0-1.1 1.1-2 2.5-2s2.5.9 2.5 2-1.1 1.7-2.5 2-2.5.9-2.5 2 1.1 2 2.5 2 2.5-.9 2.5-2"></path></svg>
+        Payments
+      </button>
+      <button type="button" onClick="{{ goProfile }}" style="{{ bottomNavProfileStyle }}">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-3.9 3.6-7 8-7s8 3.1 8 7"></path></svg>
+        Profile
+      </button>
+    </nav>
+</div>
+</sc-if>
+
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = {
+    screen: 'login', role: 'coach', authMode: 'signin', tab: 'schedule',
+    selectedDateIndex: 0, selectedSlots: [], scheduleMessage: '',
+    stringForm: { racquet: '', date: '' },
+    stringFilter: 'all',
+    schedule: null, days: null, hours: null,
+    stringingRequests: [
+      { id: 1, student: 'Maya Chen', racquet: 'Yonex Ezone 98', date: 'Aug 18', status: 'completed', payment: 'requested', amount: 28 },
+      { id: 2, student: 'Maya Chen', racquet: 'Wilson Blade v8', date: 'Aug 10', status: 'completed', payment: 'paid', amount: 32 },
+      { id: 3, student: 'Jordan Lee', racquet: 'Babolat Pure Drive', date: 'Aug 20', status: 'pending', payment: 'unpaid', amount: 25 },
+      { id: 4, student: 'Maya Chen', racquet: 'Head Speed Pro', date: 'Aug 21', status: 'pending', payment: 'unpaid', amount: 30 },
+      { id: 5, student: 'Sam Okafor', racquet: 'Yonex Vcore 100', date: 'Aug 15', status: 'completed', payment: 'student_marked_paid', amount: 28 },
+    ],
+    copyLabel: 'Copy',
+    isMobile: false,
+    paymentStudentFilter: 'all',
+    qrRow: null,
+    sessionPayments: [
+      { id: 's1', student: 'Maya Chen', dateLabel: 'Aug 20', timeLabel: '4 PM', amount: 65, status: 'pending' },
+      { id: 's2', student: 'Jordan Lee', dateLabel: 'Aug 19', timeLabel: '5 PM', amount: 65, status: 'awaiting_confirmation' },
+      { id: 's3', student: 'Maya Chen', dateLabel: 'Aug 13', timeLabel: '4 PM', amount: 65, status: 'paid' },
+      { id: 's4', student: 'Sam Okafor', dateLabel: 'Aug 12', timeLabel: '6 PM', amount: 65, status: 'cancelled' },
+    ],
+  };
+
+  setSession(id, status) {
+    this.setState(prev => ({ sessionPayments: prev.sessionPayments.map(x => x.id === id ? { ...x, status } : x) }));
+  }
+
+  componentDidMount() {
+    const { days, hours, schedule } = this.generateSchedule();
+    const checkSize = () => this.setState({ isMobile: window.innerWidth <= 780 });
+    checkSize();
+    this._onResize = checkSize;
+    window.addEventListener('resize', this._onResize);
+    this.setState({ days, hours, schedule });
+  }
+
+  componentWillUnmount() {
+    if (this._onResize) window.removeEventListener('resize', this._onResize);
+  }
+
+  generateSchedule() {
+    const days = [];
+    const now = new Date();
+    for (let i = 0; i < 7; i++) { const d = new Date(now); d.setDate(now.getDate() + i); d.setHours(0, 0, 0, 0); days.push(d); }
+    const hours = []; for (let h = 7; h <= 20; h++) hours.push(h);
+    const schedule = {};
+    days.forEach((d, i) => {
+      const key = d.toISOString().slice(0, 10);
+      const slotsForDay = {};
+      hours.forEach(h => {
+        let st = 'open';
+        if (i === 0 && h < now.getHours()) st = 'past';
+        if (i === 1) st = 'blocked';
+        if (i === 2 && (h === 12 || h === 13)) st = 'blocked';
+        if (i === 0 && h === 15) st = 'booked';
+        if (i === 3 && h === 10) st = 'booked';
+        slotsForDay[h] = st;
+      });
+      schedule[key] = slotsForDay;
+    });
+    return { days, hours, schedule };
+  }
+
+  formatHour(h) { const disp = h <= 12 ? h : h - 12; return disp + (h < 12 ? ' AM' : ' PM'); }
+  formatShortDate(iso) {
+    if (!iso) return '';
+    const d = new Date(iso + 'T00:00:00');
+    return isNaN(d) ? iso : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  }
+  dayKey(d) { return d.toISOString().slice(0, 10); }
+
+  renderVals() {
+    const s = this.state;
+    const isLogin = s.screen === 'login';
+    const isApp = s.screen === 'app';
+    const isCoach = s.role === 'coach';
+    const isStudent = !isCoach;
+    const isSignIn = s.authMode === 'signin';
+
+    const tabStyle = (active) => `padding:9px 0;border:none;border-radius:9px;font-family:inherit;font-weight:700;font-size:13.5px;cursor:pointer;background:${active ? '#3457FF' : 'transparent'};color:${active ? '#FFFFFF' : '#6B7186'};`;
+    const navStyle = (active) => `display:flex;align-items:center;gap:10px;padding:11px 14px;border:none;border-radius:10px;font-family:inherit;font-weight:600;font-size:14px;cursor:pointer;text-align:left;background:${active ? 'rgba(255,107,74,.18)' : 'transparent'};color:${active ? '#FF6B4A' : 'rgba(255,255,255,.75)'};`;
+    const roleSwitchStyle = (active) => `padding:7px 0;border:none;border-radius:8px;font-family:inherit;font-weight:700;font-size:12.5px;cursor:pointer;background:${active ? '#FFFFFF' : 'transparent'};color:${active ? '#12172B' : 'rgba(255,255,255,.7)'};`;
+
+    const heading = isSignIn ? 'Sign in' : (isCoach ? 'Create your coach account' : 'Join with your invite code');
+    const lede = isCoach
+      ? (isSignIn ? 'Manage your calendar, athletes and invoices.' : 'Set up your schedule in under five minutes.')
+      : (isSignIn ? "Book sessions on your coach's open slots." : 'Enter the invite code your coach shared with you.');
+    const submitLabel = isSignIn ? 'Sign in' : (isCoach ? 'Create account' : 'Join with invite code');
+
+    let slots = [];
+    let noSelection = true;
+    if (s.days && s.schedule) {
+      const day = s.days[s.selectedDateIndex];
+      const key = this.dayKey(day);
+      const daySchedule = s.schedule[key] || {};
+      slots = s.hours.map(h => {
+        const st = daySchedule[h];
+        const isSelected = isStudent && s.selectedSlots.includes(h);
+        let bg = '#FFFFFF', color = '#12172B', border = '#E6E8F0', cursor = 'pointer', statusLabel = 'Open', disabled = false;
+        if (st === 'past') { bg = '#EEF0F6'; color = '#A7ACC0'; border = '#EEF0F6'; cursor = 'not-allowed'; statusLabel = 'Past'; disabled = true; }
+        else if (st === 'booked') { bg = '#FFE7E0'; color = '#B8391C'; border = '#FFE7E0'; cursor = 'not-allowed'; statusLabel = 'Booked'; disabled = true; }
+        else if (st === 'blocked') {
+          if (isCoach) { bg = '#FFFFFF'; color = '#B8391C'; border = '#FF6B4A'; cursor = 'pointer'; statusLabel = 'Blocked · tap to reopen'; disabled = false; }
+          else { bg = '#EEF0F6'; color = '#A7ACC0'; border = '#EEF0F6'; cursor = 'not-allowed'; statusLabel = 'Unavailable'; disabled = true; }
+        } else {
+          if (isCoach) { bg = '#FFFFFF'; color = '#12172B'; border = '#E6E8F0'; cursor = 'pointer'; statusLabel = 'Open · tap to block'; disabled = false; }
+          else if (isSelected) { bg = '#3457FF'; color = '#FFFFFF'; border = '#3457FF'; cursor = 'pointer'; statusLabel = 'Selected'; disabled = false; }
+          else { bg = '#FFFFFF'; color = '#12172B'; border = '#12B8A0'; cursor = 'pointer'; statusLabel = 'Available'; disabled = false; }
+        }
+        const onClick = () => {
+          if (disabled) return;
+          if (isCoach) {
+            this.setState(prev => {
+              const sched = JSON.parse(JSON.stringify(prev.schedule));
+              sched[key][h] = sched[key][h] === 'blocked' ? 'open' : 'blocked';
+              return { schedule: sched };
+            });
+          } else {
+            this.setState(prev => {
+              const has = prev.selectedSlots.includes(h);
+              return { selectedSlots: has ? prev.selectedSlots.filter(x => x !== h) : [...prev.selectedSlots, h] };
+            });
+          }
+        };
+        return { hour: h, label: this.formatHour(h), statusLabel, disabled, onClick, style: `padding:12px 8px;border:2px solid ${border};border-radius:12px;background:${bg};color:${color};cursor:${cursor};text-align:left;font-family:inherit;` };
+      });
+      noSelection = s.selectedSlots.length === 0;
+    }
+
+    const days = (s.days || []).map((d, i) => {
+      const active = i === s.selectedDateIndex;
+      return {
+        weekday: d.toLocaleDateString(undefined, { weekday: 'short' }),
+        dayNum: d.getDate(),
+        onClick: () => this.setState({ selectedDateIndex: i, selectedSlots: [] }),
+        style: `flex:0 0 auto;min-width:64px;padding:10px 14px;border:none;border-radius:12px;font-family:inherit;cursor:pointer;background:${active ? '#3457FF' : '#FFFFFF'};color:${active ? '#FFFFFF' : '#12172B'};border:1px solid ${active ? '#3457FF' : '#E6E8F0'};`,
+      };
+    });
+
+    const stringForm = s.stringForm;
+    const stringFormInvalid = !stringForm.racquet || !stringForm.date;
+
+    const statusMeta = {
+      pending: { label: 'Pending', bg: '#FFF3DC', color: '#93650A' },
+      completed: { label: 'Completed', bg: '#DFF7F1', color: '#0C7B67' },
+    };
+    const paymentMeta = {
+      unpaid: { label: 'Unpaid', bg: '#FFE1E7', color: '#B8123C' },
+      requested: { label: 'Payment requested', bg: '#FFF3DC', color: '#93650A' },
+      student_marked_paid: { label: 'Awaiting confirmation', bg: '#EEF1FF', color: '#3457FF' },
+      paid: { label: 'Paid', bg: '#DFF7F1', color: '#0C7B67' },
+    };
+    const badge = (m) => `padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;background:${m.bg};color:${m.color};`;
+
+    const buildRow = (r) => {
+      const sm = statusMeta[r.status], pm = paymentMeta[r.payment];
+      let actionLabel = null, onAction = null;
+      if (isCoach) {
+        if (r.status === 'pending') { actionLabel = 'Mark completed'; onAction = () => this.setState(prev => ({ stringingRequests: prev.stringingRequests.map(x => x.id === r.id ? { ...x, status: 'completed' } : x) })); }
+        else if (r.payment === 'unpaid') { actionLabel = 'Request payment'; onAction = () => this.setState(prev => ({ stringingRequests: prev.stringingRequests.map(x => x.id === r.id ? { ...x, payment: 'requested' } : x) })); }
+        else if (r.payment === 'requested') { actionLabel = 'Mark as paid'; onAction = () => this.setState(prev => ({ stringingRequests: prev.stringingRequests.map(x => x.id === r.id ? { ...x, payment: 'paid' } : x) })); }
+        else if (r.payment === 'student_marked_paid') { actionLabel = 'Confirm payment received'; onAction = () => this.setState(prev => ({ stringingRequests: prev.stringingRequests.map(x => x.id === r.id ? { ...x, payment: 'paid' } : x) })); }
+      } else {
+        if (r.payment === 'requested') { actionLabel = 'Mark as paid'; onAction = () => this.setState(prev => ({ stringingRequests: prev.stringingRequests.map(x => x.id === r.id ? { ...x, payment: 'student_marked_paid' } : x) })); }
+      }
+      return {
+        id: r.id, racquet: r.racquet, amount: `$${r.amount || 28}`,
+        subLine: isCoach ? `${r.student} · submitted ${r.date}` : `Submitted ${r.date}`,
+        statusLabel: sm.label, statusBadgeStyle: badge(sm),
+        paymentLabel: pm.label, paymentBadgeStyle: badge(pm),
+        actionLabel, onAction,
+      };
+    };
+
+    const sessionMeta = {
+      pending: { label: isCoach ? 'Awaiting student payment' : 'Payment due', bg: '#FFF3DC', color: '#93650A' },
+      awaiting_confirmation: { label: isCoach ? 'Student marked paid' : 'Awaiting coach confirmation', bg: '#EEF1FF', color: '#3457FF' },
+      paid: { label: 'Paid', bg: '#DFF7F1', color: '#0C7B67' },
+      cancelled: { label: 'Cancelled', bg: '#EEF0F6', color: '#6B7186' },
+    };
+    const actionStyle = (kind) => {
+      if (kind === 'primary') return 'padding:9px 14px;background:#3457FF;color:#FFFFFF;border:none;border-radius:9px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;';
+      if (kind === 'danger') return 'padding:9px 14px;background:#FFFFFF;color:#B8123C;border:1px solid #FFC9D5;border-radius:9px;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer;';
+      return 'padding:9px 14px;background:#12172B;color:#FFFFFF;border:none;border-radius:9px;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer;';
+    };
+
+    const buildSessionRow = (r) => {
+      const m = sessionMeta[r.status];
+      const actions = [];
+      if (isStudent && r.status === 'pending') {
+        actions.push({ label: 'Pay now', style: actionStyle('primary'), onClick: () => this.setState({ qrRow: r }) });
+        actions.push({ label: 'Already paid', style: actionStyle('dark'), onClick: () => this.setSession(r.id, 'awaiting_confirmation') });
+        actions.push({ label: "Class didn't happen", style: actionStyle('danger'), onClick: () => this.setSession(r.id, 'cancelled') });
+      }
+      if (isCoach && r.status === 'awaiting_confirmation') {
+        actions.push({ label: 'Confirm payment received', style: actionStyle('dark'), onClick: () => this.setSession(r.id, 'paid') });
+      }
+      return {
+        id: r.id,
+        title: `Coaching session · ${r.timeLabel}`,
+        subLine: isCoach ? `${r.student} · ${r.dateLabel}` : `${r.dateLabel} · with Dana Cole`,
+        amount: `$${r.amount}`,
+        paymentLabel: m.label, paymentBadgeStyle: badge(m),
+        actions,
+      };
+    };
+
+    const allStudents = [...new Set([...s.stringingRequests.map(r => r.student), ...s.sessionPayments.map(r => r.student)])];
+    const inScope = (name) => isStudent ? name === 'Maya Chen' : (s.paymentStudentFilter === 'all' || name === s.paymentStudentFilter);
+    const paymentsBase = s.stringingRequests.filter(r => r.status === 'completed' && inScope(r.student));
+    const sessionsBase = s.sessionPayments.filter(r => inScope(r.student));
+
+    const stringRowsPending = paymentsBase.filter(r => r.payment !== 'paid').map(r => { const row = buildRow(r); row.title = `Stringing · ${r.racquet}`; row.actions = row.actionLabel ? [{ label: row.actionLabel, style: actionStyle('dark'), onClick: row.onAction }] : []; return row; });
+    const stringRowsPaid = paymentsBase.filter(r => r.payment === 'paid').map(r => { const row = buildRow(r); row.title = `Stringing · ${r.racquet}`; row.actions = []; return row; });
+    const sessionRowsPending = sessionsBase.filter(r => r.status === 'pending' || r.status === 'awaiting_confirmation').map(buildSessionRow);
+    const sessionRowsDone = sessionsBase.filter(r => r.status === 'paid').map(buildSessionRow);
+    const cancelledRows = sessionsBase.filter(r => r.status === 'cancelled').map(buildSessionRow);
+
+    const pendingPayments = [...sessionRowsPending, ...stringRowsPending];
+    const completedPayments = [...sessionRowsDone, ...stringRowsPaid];
+    const pendingTotal = paymentsBase.filter(r => r.payment !== 'paid').reduce((sum, r) => sum + (r.amount || 0), 0)
+      + sessionsBase.filter(r => r.status === 'pending' || r.status === 'awaiting_confirmation').reduce((sum, r) => sum + (r.amount || 0), 0);
+    const studentFilters = ['all', ...allStudents].map(name => ({
+      label: name === 'all' ? 'All students' : name,
+      onClick: () => this.setState({ paymentStudentFilter: name }),
+      style: `padding:8px 14px;border:1px solid ${s.paymentStudentFilter === name ? '#3457FF' : '#E6E8F0'};border-radius:999px;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer;background:${s.paymentStudentFilter === name ? '#EEF1FF' : '#FFFFFF'};color:${s.paymentStudentFilter === name ? '#3457FF' : '#6B7186'};`,
+    }));
+
+    let stringingList = [];
+    if (isStudent) {
+      stringingList = s.stringingRequests.filter(r => r.student === 'Maya Chen').map(buildRow);
+    } else {
+      let base = s.stringingRequests;
+      if (s.stringFilter === 'pending') base = base.filter(r => r.status === 'pending');
+      if (s.stringFilter === 'completed') base = base.filter(r => r.status === 'completed');
+      if (s.stringFilter === 'unpaid') base = base.filter(r => r.payment === 'unpaid' || r.payment === 'requested' || r.payment === 'student_marked_paid');
+      if (s.stringFilter === 'paid') base = base.filter(r => r.payment === 'paid');
+      stringingList = base.map(buildRow);
+    }
+
+    const filterDefs = [['all', 'All'], ['pending', 'Pending'], ['completed', 'Completed'], ['unpaid', 'Unpaid'], ['paid', 'Paid']];
+    const stringFilters = filterDefs.map(([key, label]) => ({
+      label, onClick: () => this.setState({ stringFilter: key }),
+      style: `padding:8px 14px;border:1px solid ${s.stringFilter === key ? '#3457FF' : '#E6E8F0'};border-radius:999px;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer;background:${s.stringFilter === key ? '#EEF1FF' : '#FFFFFF'};color:${s.stringFilter === key ? '#3457FF' : '#6B7186'};`,
+    }));
+
+    const isMobile = s.isMobile;
+    const bottomNavStyle = (active) => `display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;padding:8px 0;border:none;background:transparent;font-family:inherit;font-weight:600;font-size:11px;cursor:pointer;color:${active ? '#FF6B4A' : 'rgba(255,255,255,.6)'};`;
+
+    return {
+      isLogin, isApp, isCoach, isStudent, isMobile, notMobile: !isMobile,
+      loginGridStyle: `min-height:100vh;display:grid;grid-template-columns:${isMobile ? '1fr' : 'minmax(0,7fr) minmax(380px,5fr)'};`,
+      brandPanelStyle: `background:linear-gradient(135deg,#3457FF,#22319E);color:#FFFFFF;padding:${isMobile ? '32px 24px' : '56px'};display:flex;flex-direction:column;`,
+      brandSpacerStyle: isMobile ? 'display:none;' : 'flex:1;',
+      authSideStyle: `display:flex;flex-direction:column;justify-content:center;align-items:center;padding:${isMobile ? '32px 20px 48px' : '56px'};background:#F5F6FB;`,
+      appShellStyle: `display:grid;grid-template-columns:1fr;min-height:100vh;`,
+      mainStyle: `padding:${isMobile ? '20px 16px 90px' : '28px 40px 100px'};max-width:900px;margin:0 auto;width:100%;`,
+      profileGridStyle: `display:grid;grid-template-columns:${isMobile ? '1fr' : '1fr 1fr'};gap:14px;`,
+      mobileTopBarStyle: 'display:flex;align-items:center;justify-content:space-between;background:#12172B;color:#FFFFFF;padding:14px 16px;position:sticky;top:0;z-index:5;',
+      mobileBottomNavStyle: 'display:flex;position:fixed;left:0;right:0;bottom:0;background:#12172B;border-top:1px solid rgba(255,255,255,.1);padding:6px 4px;z-index:5;',
+      bottomNavScheduleStyle: bottomNavStyle(s.tab === 'schedule'), bottomNavStringingStyle: bottomNavStyle(s.tab === 'stringing'), bottomNavProfileStyle: bottomNavStyle(s.tab === 'profile'),
+      coachTabStyle: tabStyle(isCoach), studentTabStyle: tabStyle(isStudent),
+      selectCoach: () => this.setState({ role: 'coach' }), selectStudent: () => this.setState({ role: 'student' }),
+      heading, lede, submitLabel,
+      todayLabel: new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }),
+      footerPrompt: isSignIn ? 'New here?' : 'Already have an account?',
+      footerAction: isSignIn ? 'Create an account' : 'Sign in instead',
+      toggleMode: () => this.setState(prev => ({ authMode: prev.authMode === 'signin' ? 'signup' : 'signin' })),
+      handleSignIn: () => this.setState({ screen: 'app' }),
+
+      isScheduleTab: s.tab === 'schedule', isStringingTab: s.tab === 'stringing', isPaymentsTab: s.tab === 'payments', isProfileTab: s.tab === 'profile',
+      navScheduleStyle: navStyle(s.tab === 'schedule'), navStringingStyle: navStyle(s.tab === 'stringing'), navProfileStyle: navStyle(s.tab === 'profile'),
+      bottomNavPaymentsStyle: bottomNavStyle(s.tab === 'payments'),
+      goSchedule: () => this.setState({ tab: 'schedule' }), goStringing: () => this.setState({ tab: 'stringing', stringFilter: 'all' }), goPayments: () => this.setState({ tab: 'payments' }), goProfile: () => this.setState({ tab: 'profile' }),
+      roleSwitchCoachStyle: roleSwitchStyle(isCoach), roleSwitchStudentStyle: roleSwitchStyle(isStudent),
+      paymentsLede: isCoach ? "Pick a student to review their payment history." : 'Track what you owe and what you\'ve paid.',
+      studentFilters, pendingPayments, completedPayments, cancelledRows,
+      noPending: pendingPayments.length === 0, noCompleted: completedPayments.length === 0,
+      hasCancelled: cancelledRows.length > 0,
+      pendingTotalLabel: pendingTotal > 0 ? `$${pendingTotal} due` : '',
+      qrRow: s.qrRow, qrOpen: !!s.qrRow,
+      qrAmount: s.qrRow ? `$${s.qrRow.amount}` : '',
+      qrSubLine: s.qrRow ? `Coaching session · ${s.qrRow.dateLabel} · ${s.qrRow.timeLabel}` : '',
+      closeQr: () => this.setState({ qrRow: null }),
+      confirmQrPaid: () => { const id = s.qrRow && s.qrRow.id; this.setState({ qrRow: null }); if (id) this.setSession(id, 'awaiting_confirmation'); },
+      switchToCoach: () => this.setState({ role: 'coach', selectedSlots: [], scheduleMessage: '' }),
+      switchToStudent: () => this.setState({ role: 'student', selectedSlots: [], scheduleMessage: '' }),
+      signOut: () => this.setState({ screen: 'login' }),
+
+      scheduleTitle: isCoach ? 'Your availability' : "Book a session",
+      scheduleLede: isCoach ? 'Pick a day, then tap slots to open or block them.' : 'Pick a day and select open time slots to request a session.',
+      days, slots, noSelection,
+      blockFullDay: () => {
+        if (!s.days || !s.schedule) return;
+        const key = this.dayKey(s.days[s.selectedDateIndex]);
+        this.setState(prev => {
+          const sched = JSON.parse(JSON.stringify(prev.schedule));
+          Object.keys(sched[key]).forEach(h => { if (sched[key][h] === 'open') sched[key][h] = 'blocked'; });
+          return { schedule: sched, scheduleMessage: 'Full day blocked.' };
+        });
+      },
+      submitAvailability: () => this.setState({ scheduleMessage: 'Availability saved.' }),
+      bookingSubmitLabel: noSelection ? 'Select slots to continue' : `Request ${s.selectedSlots.length} session${s.selectedSlots.length > 1 ? 's' : ''}`,
+      bookingSubmitStyle: `margin-top:24px;padding:13px 26px;border:none;border-radius:10px;font-family:inherit;font-weight:700;font-size:14.5px;cursor:${noSelection ? 'not-allowed' : 'pointer'};background:${noSelection ? '#E6E8F0' : '#3457FF'};color:${noSelection ? '#9096AC' : '#FFFFFF'};`,
+      submitBooking: () => {
+        if (!s.days || !s.schedule || noSelection) return;
+        const key = this.dayKey(s.days[s.selectedDateIndex]);
+        this.setState(prev => {
+          const sched = JSON.parse(JSON.stringify(prev.schedule));
+          prev.selectedSlots.forEach(h => { sched[key][h] = 'booked'; });
+          return { schedule: sched, selectedSlots: [], scheduleMessage: 'Booking request sent to your coach.' };
+        });
+      },
+      scheduleMessage: s.scheduleMessage,
+
+      stringingLede: isCoach ? 'Track stringing jobs and payments across your athletes.' : 'Submit a stringing request and track your past ones.',
+      stringForm, stringFormInvalid,
+      onRacquetChange: (e) => this.setState(prev => ({ stringForm: { ...prev.stringForm, racquet: e.target.value } })),
+      onDateChange: (e) => this.setState(prev => ({ stringForm: { ...prev.stringForm, date: e.target.value } })),
+      stringSubmitStyle: `margin-top:16px;padding:11px 22px;border:none;border-radius:10px;font-family:inherit;font-weight:700;font-size:14px;cursor:${stringFormInvalid ? 'not-allowed' : 'pointer'};background:${stringFormInvalid ? '#E6E8F0' : '#3457FF'};color:${stringFormInvalid ? '#9096AC' : '#FFFFFF'};`,
+      submitStringRequest: () => {
+        if (stringFormInvalid) return;
+        this.setState(prev => ({
+          stringingRequests: [{ id: Date.now(), student: 'Maya Chen', racquet: prev.stringForm.racquet, date: this.formatShortDate(prev.stringForm.date), status: 'pending', payment: 'unpaid', amount: 28 }, ...prev.stringingRequests],
+          stringForm: { racquet: '', date: '' },
+        }));
+      },
+      stringFilters, stringingList,
+
+      profileLede: isCoach ? 'Your public coaching profile and invite code.' : 'Your details and coaching connection.',
+      coachCerts: ['USPTA Certified', 'Junior Development', 'First Aid / CPR'],
+      coachLocations: ['Riverside Tennis Club', 'Lincoln Park Courts'],
+      studentLocations: ['Riverside Tennis Club', 'Home courts (backyard)'],
+      copyLabel: s.copyLabel,
+      copyInviteCode: () => { this.setState({ copyLabel: 'Copied!' }); setTimeout(() => this.setState({ copyLabel: 'Copy' }), 1500); },
+    };
+  }
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="_ds/modernist-ce72a659-18ed-436d-b789-70ed4bae006e/styles.css">
+  <script src="_ds/modernist-ce72a659-18ed-436d-b789-70ed4bae006e/_ds_bundle.js"></script>
+  <script src="image-slot.js"></script>
+  <style>
+    :root{ --leading:28px; --half:14px; --edge:clamp(20px,5vw,72px); --measure:58ch; }
+    body{ margin:0; text-wrap:pretty; }
+    .wrap{ max-width:1200px; margin:0 auto; padding:0 var(--edge); }
+    .nav{ padding-inline:max(var(--edge), calc((100% - 1200px) / 2 + var(--edge))); }
+    .nav a{ white-space:nowrap; }
+    @media (max-width:480px){ .nav a{ display:none; } }
+    .rule2{ height:2px; border:0; margin:0; background:var(--color-divider); }
+    .kicker{ display:block; font-size:13px; line-height:var(--half); letter-spacing:.08em; text-transform:uppercase; color:var(--color-accent-700); font-feature-settings:"tnum" 1; margin:0 0 calc(var(--leading) - var(--half)); }
+    .hero{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:clamp(20px,4vw,64px); align-items:center; padding:calc(3.5*var(--leading)) 0 calc(3*var(--leading)); }
+    .hero-copy{ max-width:46ch; min-width:0; }
+    .hero-phone{ justify-self:end; width:240px; height:520px; position:relative; flex-shrink:0; }
+    .hero-phone-scale{ position:absolute; top:0; left:0; transform:scale(0.597); transform-origin:top left; width:402px; height:874px; }
+    .hero-phone-content{ height:100%; box-sizing:border-box; padding-top:62px; overflow:hidden; display:flex; flex-direction:column; background:#F2F2F7; }
+    .hero-phone img{ width:100%; flex:1; object-fit:cover; object-position:top center; display:block; }
+    @media (max-width:760px){ .hero{ grid-template-columns:1fr; } .hero-phone{ justify-self:center; } }
+    .display{ font-family:var(--font-heading); font-weight:var(--font-heading-weight); font-size:clamp(42px,6.2vw,84px); line-height:clamp(44.5px,6.57vw,89px); letter-spacing:-.02em; margin:0; margin-left:-.058em; text-box:trim-both cap alphabetic; }
+    .display .line{ display:block; }
+    .hero .sub{ font-size:17px; line-height:var(--leading); max-width:var(--measure); margin:calc(1.5*var(--leading) - 1cap) 0 0; text-box:trim-both cap alphabetic; }
+    .hero .row{ display:flex; gap:var(--space-3); flex-wrap:wrap; margin-top:var(--leading); }
+    .stats{ padding:calc(2.5*var(--leading)) 0; }
+    .stats .grid{ display:grid; grid-template-columns:repeat(4,auto); justify-content:space-between; gap:calc(1.5*var(--leading)) var(--leading); }
+    .stat-num{ font-family:var(--font-heading); font-weight:var(--font-heading-weight); font-size:clamp(34px,3.4vw,48px); line-height:calc(2*var(--leading)); color:var(--color-accent); margin:0; margin-left:-.045em; text-box:trim-both cap alphabetic; }
+    .stat-label{ font-size:13px; line-height:var(--half); letter-spacing:.08em; text-transform:uppercase; color:color-mix(in srgb, var(--color-text) 70%, transparent); margin:var(--half) 0 0; }
+    .features{ padding:calc(3*var(--leading)) 0 calc(2.5*var(--leading)); }
+    .feature{ display:grid; grid-template-columns:minmax(64px,160px) minmax(0,420px) minmax(0,1fr); gap:var(--leading) clamp(24px,4vw,72px); align-items:baseline; padding:calc(1.5*var(--leading)) 0; }
+    .feature + .feature{ border-top:2px solid var(--color-divider); }
+    .f-num{ position:relative; font-family:var(--font-heading); font-weight:var(--font-heading-weight); font-size:15px; line-height:var(--leading); color:var(--color-text); font-feature-settings:"tnum" 1; margin:0; text-box:trim-both cap alphabetic; }
+    .f-num::before{ content:""; position:absolute; left:-24px; top:calc(.5cap - 5px); width:10px; height:10px; background:var(--color-accent); }
+    @media (max-width:1280px){ .f-num::before{ display:none; } }
+    .f-title{ font-family:var(--font-heading); font-weight:var(--font-heading-weight); font-size:24px; line-height:var(--leading); letter-spacing:-.01em; margin:0; text-box:trim-both cap alphabetic; }
+    .f-copy{ font-size:15.5px; line-height:var(--leading); margin:0; color:color-mix(in srgb, var(--color-text) 78%, transparent); max-width:52ch; text-box:trim-both cap alphabetic; }
+    .split{ display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:var(--leading) clamp(24px,5vw,96px); align-items:center; padding:calc(2*var(--leading)) 0 calc(3*var(--leading)); }
+    .split-title{ font-family:var(--font-heading); font-weight:var(--font-heading-weight); font-size:32px; line-height:calc(1.5*var(--leading)); letter-spacing:-.015em; margin:0; text-box:trim-both cap alphabetic; }
+    .split-copy .note{ font-size:15.5px; line-height:var(--leading); color:color-mix(in srgb, var(--color-text) 78%, transparent); margin:calc(var(--leading) - 1cap) 0 0; max-width:48ch; text-box:trim-both cap alphabetic; }
+    .split-figure{ margin:0; }
+    .split-figure image-slot{ width:100%; aspect-ratio:951/665; }
+    .pricing{ padding:calc(2.5*var(--leading)) 0 calc(3*var(--leading)); }
+    .plans{ display:grid; grid-template-columns:repeat(3,1fr); gap:var(--leading); margin-top:var(--leading); }
+    .plan{ border-top:2px solid var(--color-divider); padding-top:var(--half); }
+    .plan.is-accent{ border-top:2px solid var(--color-accent); }
+    .plan-name{ font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:color-mix(in srgb, var(--color-text) 70%, transparent); margin:0 0 var(--half); }
+    .plan-price{ font-family:var(--font-heading); font-weight:var(--font-heading-weight); font-size:40px; line-height:1; margin:0 0 var(--half); letter-spacing:-.02em; }
+    .plan-price span{ font-size:15px; font-family:var(--font-body); font-weight:400; color:color-mix(in srgb, var(--color-text) 70%, transparent); }
+    .plan-copy{ font-size:14.5px; line-height:var(--half); color:color-mix(in srgb, var(--color-text) 78%, transparent); margin:0 0 var(--leading); max-width:32ch; }
+    @media (max-width:880px){ .plans{ grid-template-columns:1fr; } .feature{ grid-template-columns:1fr; gap:var(--half); } .f-copy{ max-width:var(--measure); } }
+    @media (max-width:720px){ .hero{ padding-top:calc(2.5*var(--leading)); } .stats .grid{ grid-template-columns:repeat(2,1fr); justify-content:start; } .split{ grid-template-columns:1fr; } .split-figure{ order:-1; } }
+    .close{ background:var(--color-accent); color:var(--color-bg); }
+    .close .wrap{ padding-top:calc(3*var(--leading)); padding-bottom:calc(3*var(--leading)); }
+    .close h3{ font-family:var(--font-heading); font-weight:var(--font-heading-weight); font-size:clamp(34px,4.2vw,56px); line-height:clamp(36px,4.45vw,59.4px); letter-spacing:-.015em; margin:0; margin-left:-.058em; text-box:trim-both cap alphabetic; }
+    .close h3 .line{ display:block; }
+    .close p{ font-size:16px; line-height:var(--leading); max-width:48ch; margin:calc(var(--leading) - 1cap) 0 0; color:color-mix(in srgb, var(--color-bg) 88%, transparent); }
+    .close .row{ display:flex; gap:var(--space-3); flex-wrap:wrap; margin-top:calc(1.5*var(--leading)); align-items:center; }
+    .close .btn-ghost{ color:var(--color-bg); border-color:var(--color-bg); }
+    .close .fine{ font-size:13px; color:color-mix(in srgb, var(--color-bg) 78%, transparent); }
+    footer{ padding:calc(2*var(--leading)) 0; font-size:13px; line-height:var(--leading); color:color-mix(in srgb, var(--color-text) 70%, transparent); }
+  </style>
+</helmet>
+
+<nav class="nav">
+  <span class="nav-brand">BookMyClass</span>
+  <a href="#product" aria-current="location">Product</a>
+  <a href="#pricing">Pricing</a>
+  <a href="#start">Start</a>
+  <button type="button" class="btn btn-primary">Start free</button>
+</nav>
+<div class="wrap">
+
+  <section class="hero">
+    <div class="hero-copy">
+      <h1 class="display"><span class="line">Never double-book</span> <span class="line">a court again.</span></h1>
+      <p class="sub">BookMyClass is the schedule of record for independent coaches: one calendar for every field, court and client, automatic reschedules when plans fall through, and invoices that go out the moment a session ends.</p>
+      <div class="row">
+        <button type="button" class="btn btn-primary">Start free — 14 days</button>
+        <button type="button" class="btn btn-ghost">See how it works</button>
+      </div>
+    </div>
+    <div class="hero-phone">
+      <div class="hero-phone-scale">
+        <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+          <div class="hero-phone-content">
+            <img src="assets/app-overview-screenshot.png" alt="BookMyClass coach dashboard showing today's sessions, weekly revenue and recent bookings">
+          </div>
+        </x-import>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule2">
+
+  <section class="stats" aria-label="BookMyClass, by the numbers">
+    <div class="grid">
+      <div><p class="stat-num">0</p><p class="stat-label">Double-bookings, by design</p></div>
+      <div><p class="stat-num">6hrs</p><p class="stat-label">Admin saved per coach, weekly</p></div>
+      <div><p class="stat-num">2min</p><p class="stat-label">To reschedule a cancelled session</p></div>
+      <div><p class="stat-num">100%</p><p class="stat-label">Invoices sent automatically</p></div>
+    </div>
+  </section>
+
+  <hr class="rule2">
+
+  <section class="features" id="product">
+    <span class="kicker">What BookMyClass does</span>
+    <div class="feature">
+      <p class="f-num">01</p>
+      <h2 class="f-title">One calendar, every booking</h2>
+      <p class="f-copy">Fields, courts, private clients and team sessions live on a single calendar. Book a slot and it's blocked everywhere at once — no more checking three calendars before you confirm a time.</p>
+    </div>
+    <div class="feature">
+      <p class="f-num">02</p>
+      <h2 class="f-title">Cancellations that reschedule themselves</h2>
+      <p class="f-copy">A parent cancels, the athlete is out sick, the field floods — BookMyClass finds the next open slot, texts both sides, and updates the calendar before you've noticed the message.</p>
+    </div>
+    <div class="feature">
+      <p class="f-num">03</p>
+      <h2 class="f-title">Get paid without asking</h2>
+      <p class="f-copy">Every completed session generates an invoice automatically. Parents pay from the text they get — no spreadsheets, no chasing checks, no season-end reconciliation.</p>
+    </div>
+  </section>
+
+  <section class="split" id="how">
+    <div class="split-copy">
+      <span class="kicker">Built for the field</span>
+      <h2 class="split-title">Run from your phone, between drills</h2>
+      <p class="note">Move a session, message a parent, or check tomorrow's lineup without opening a laptop. BookMyClass is built for the ten seconds a coach actually has between reps.</p>
+    </div>
+    <figure class="split-figure grayscale">
+      <image-slot id="photo-coach" shape="rect" placeholder="Coach checking schedule on phone, sideline" aria-label="Coach checking schedule on phone at practice"></image-slot>
+    </figure>
+  </section>
+
+  <section class="pricing" id="pricing">
+    <span class="kicker">Pricing</span>
+    <h2 class="split-title">Start free. Pay when you're booked solid.</h2>
+    <div class="plans">
+      <div class="plan">
+        <p class="plan-name">Starter</p>
+        <p class="plan-price">$0</p>
+        <p class="plan-copy">Up to 15 sessions a month. Full calendar and rescheduling, no card required.</p>
+        <button type="button" class="btn btn-ghost btn-block">Start free</button>
+      </div>
+      <div class="plan is-accent">
+        <p class="plan-name">Coach</p>
+        <p class="plan-price">$19<span>/mo</span></p>
+        <p class="plan-copy">Unlimited sessions, automatic invoicing, and SMS reminders for every client.</p>
+        <button type="button" class="btn btn-primary btn-block">Start free trial</button>
+      </div>
+      <div class="plan">
+        <p class="plan-name">Academy</p>
+        <p class="plan-price">$49<span>/mo</span></p>
+        <p class="plan-copy">Multiple coaches, shared facilities, and one invoice for the whole roster.</p>
+        <button type="button" class="btn btn-ghost btn-block">Talk to us</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="quote" style="padding:calc(2*var(--leading)) 0 calc(3*var(--leading))">
+    <figure style="margin:0">
+      <blockquote style="font-family:var(--font-heading);font-weight:var(--font-heading-weight);font-size:clamp(22px,2.4vw,30px);line-height:calc(1.5*var(--leading));letter-spacing:-.015em;max-width:32ch;margin:0;text-indent:-.496em;text-box:trim-both cap alphabetic">“I used to lose an hour a day to texting parents about reschedules. Now BookMyClass does it before I've put my phone away.”</blockquote>
+      <figcaption style="font-size:15.5px;line-height:var(--leading);color:color-mix(in srgb, var(--color-text) 70%, transparent);margin:calc(2*var(--leading) - 1cap) 0 0;text-indent:-1.209em;text-box:trim-both cap alphabetic">— Independent tennis coach, 40+ private clients</figcaption>
+    </figure>
+  </section>
+
+</div>
+
+<section class="close" id="start">
+  <div class="wrap">
+    <h3><span class="line">Your schedule, finally under control.</span></h3>
+    <p>Set up your calendar in under five minutes. No card required for the first 14 days.</p>
+    <div class="row">
+      <button type="button" class="btn btn-ghost">Start free — 14 days</button>
+      <span class="fine">No credit card needed</span>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <footer>BookMyClass — scheduling built for independent sports coaches.</footer>
+</div>
+
+
+</x-dc>
+</body>
+</html>

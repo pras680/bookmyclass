@@ -1,300 +1,514 @@
-/* App-specific chrome not covered by the generic design-system kit —
-   ported from the phone-shell mockup's inline <style> block in
-   "BookMyClass Modernist.dc.html" (the .shell/.status/.topbar/.tabbar/
-   .datechip/.slotcard/.statbox/.avail-row rules there), adapted from a
-   fixed 390x844 phone frame to a full-height responsive web layout. */
-
-* {
-  box-sizing: border-box;
-}
+/* App chrome + component classes for the Claude Design redesign — ported
+   from the inline styles in
+   claude-design/project/BookMyClass App.dc.html. */
 
 body {
-  margin: 0;
-  background: var(--color-neutral-200);
+  background: var(--color-bg);
 }
 
 .app-shell {
-  max-width: 430px;
+  max-width: 900px;
   margin: 0 auto;
   min-height: 100vh;
-  background: var(--color-bg);
-  border-left: 1px solid var(--color-divider);
-  border-right: 1px solid var(--color-divider);
   display: flex;
   flex-direction: column;
 }
 
-.status-bar {
-  height: 30px;
+/* — auth screen — */
+.auth-hero {
+  background: var(--color-primary-gradient);
+  color: #ffffff;
+  padding: 28px 20px 32px;
   flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 20px;
-  font-size: 12px;
-  font-weight: 800;
-  font-family: var(--font-heading);
 }
 
+.auth-hero h1 {
+  font-size: clamp(30px, 8vw, 40px);
+  line-height: 1;
+  color: #ffffff;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: var(--radius-pill);
+  padding: 8px 12px;
+  font-size: 12.5px;
+}
+
+.auth-card-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 20px 48px;
+  background: var(--color-bg);
+  flex: 1;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: 32px;
+  box-shadow: var(--shadow-card);
+}
+
+/* — role toggle (Coach/Student), used on auth card and topbar — */
+.roletoggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: var(--color-muted-soft);
+  border-radius: var(--radius-md);
+  padding: 4px;
+}
+
+.roletoggle button {
+  padding: 9px 0;
+  border: none;
+  border-radius: 9px;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: pointer;
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.roletoggle button.active {
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+.roleswitch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 9px;
+  padding: 3px;
+}
+
+.roleswitch button {
+  padding: 7px 0;
+  border: none;
+  border-radius: 8px;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 12.5px;
+  cursor: pointer;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.roleswitch button.active {
+  background: #ffffff;
+  color: var(--color-text);
+}
+
+/* — top bar / bottom nav (dark shell chrome) — */
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 2px solid var(--color-divider);
+  background: var(--color-navy);
+  color: #ffffff;
+  padding: 14px 16px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
   flex: none;
 }
 
-.topbar h4 {
-  margin: 0;
-}
-
-.content {
-  flex: 1;
-  overflow: auto;
-  padding: var(--space-4);
+.topbar-brand {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 16px;
 }
 
-.tabbar {
-  flex: none;
+.icon-btn {
+  padding: 8px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: rgba(255, 255, 255, 0.85);
+  border-radius: 9px;
   display: flex;
-  border-top: 2px solid var(--color-divider);
+  cursor: pointer;
 }
 
-.tabbtn {
+.main {
+  padding: 20px 16px 90px;
+  max-width: 900px;
+  margin: 0 auto;
+  width: 100%;
   flex: 1;
+}
+
+.bottomnav {
+  display: flex;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: 900px;
+  margin: 0 auto;
+  background: var(--color-navy);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 6px 4px;
+  z-index: 5;
+}
+
+.navbtn {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  padding: 10px 0 8px;
-  background: transparent;
+  flex: 1;
+  padding: 8px 0;
   border: none;
+  background: transparent;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 11px;
   cursor: pointer;
-  font-family: var(--font-heading);
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.03em;
-  color: var(--color-neutral-600);
-  position: relative;
+  color: rgba(255, 255, 255, 0.6);
 }
 
-.tabbtn.active {
-  color: var(--color-bg);
-  background: var(--color-accent);
-  border-radius: 999px;
-  margin: 4px 6px 0;
+.navbtn.active {
+  color: var(--color-accent);
 }
 
-.datechip {
+/* — cards / rows — */
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: var(--space-2) var(--space-1);
-  min-width: 40px;
-  border: 1px solid var(--color-divider);
-  font-size: 11px;
-  background: transparent;
-  cursor: pointer;
-  font-family: inherit;
-  color: var(--color-text);
-}
-
-.datechip.active {
-  background: var(--color-text);
-  color: var(--color-bg);
-  border-color: var(--color-text);
-}
-
-.datechip .d {
-  font-family: var(--font-heading);
-  font-weight: 800;
-  font-size: 15px;
-}
-
-.row {
-  display: flex;
   gap: var(--space-2);
 }
 
-.slotcard {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: var(--space-3);
-  border: 1px solid var(--color-divider);
-  gap: var(--space-3);
-}
-
-.slotcard .t {
+.card-title {
   font-family: var(--font-heading);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 16px;
 }
 
-.statbox {
-  flex: 1;
-  border: 1px solid var(--color-divider);
-  padding: var(--space-3);
-}
-
-.statbox .n {
-  font-family: var(--font-heading);
-  font-weight: 800;
-  font-size: 22px;
-}
-
-.statbox .l {
-  font-size: 11px;
-  opacity: 0.65;
-}
-
-.avail-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--color-divider);
+.text-muted {
+  color: var(--color-text-muted);
   font-size: 13px;
 }
 
-/* — segmented control (Lesson/Clinic, All/Unpaid, etc.) — plain buttons,
-   same visual result as the ds kit's radio-based .seg/.seg-opt. */
-.seg {
-  display: flex;
-  border: 1px solid var(--color-divider);
+.text-faint {
+  color: var(--color-text-faint);
+  font-size: 14px;
 }
 
-.seg button {
-  flex: 1;
-  background: none;
+/* — buttons — */
+.btn {
   border: none;
-  padding: 7px 12px;
-  font-size: 13px;
+  border-radius: var(--radius-md);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 13.5px;
   cursor: pointer;
-  color: var(--color-text);
-  font-family: inherit;
+  padding: 9px 16px;
 }
 
-.seg button + button {
-  border-left: 1px solid var(--color-divider);
+.btn:disabled {
+  cursor: not-allowed;
+  background: var(--color-border) !important;
+  color: var(--color-muted-text) !important;
 }
 
-.seg button.active {
-  background: var(--color-accent);
-  color: var(--color-bg);
+.btn-primary {
+  background: var(--color-primary);
+  color: #ffffff;
 }
 
-/* — lesson-hour picker grid (Book/Schedule) — not in the generic ds kit,
-   which has no concept of an hourly availability grid. */
-.hour-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
+.btn-primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
 }
 
-.hour-btn {
-  padding: 8px 0;
+.btn-dark {
+  background: var(--color-navy);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.btn-dark:hover:not(:disabled) {
+  background: var(--color-navy-panel);
+}
+
+.btn-danger-outline {
+  background: #ffffff;
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger-border);
+  font-weight: 600;
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+  font-weight: 600;
+}
+
+.btn-coral-soft {
+  background: var(--color-coral-soft);
+  color: var(--color-coral-text);
+  font-weight: 600;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+/* — badges/tags — */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
   font-size: 12px;
-  border: 1px solid var(--color-divider);
-  background: var(--color-surface);
-  cursor: pointer;
+  font-weight: 700;
+}
+
+.badge-success {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.badge-warning {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.badge-info {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.badge-danger {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.badge-neutral {
+  background: var(--color-muted-soft);
+  color: var(--color-text-muted);
+}
+
+.badge-coral {
+  background: var(--color-coral-soft);
+  color: var(--color-coral-text);
+}
+
+/* — forms — */
+.field label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  margin-bottom: 6px;
+}
+
+.input {
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: 14.5px;
   font-family: inherit;
   color: var(--color-text);
+  background: #ffffff;
 }
 
-.hour-btn.selected {
-  background: var(--color-neutral-900);
-  color: var(--color-bg);
+textarea.input {
+  resize: vertical;
 }
 
-.hour-btn:disabled {
-  color: color-mix(in srgb, var(--color-text) 27%, transparent);
+/* — day chips (Schedule) — */
+.daychip {
+  flex: 0 0 auto;
+  min-width: 64px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  cursor: pointer;
+  background: #ffffff;
+  color: var(--color-text);
+  text-align: center;
+}
+
+.daychip .wd {
+  display: block;
+  font-size: 11.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+.daychip .dn {
+  display: block;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 20px;
+  margin-top: 2px;
+}
+
+.daychip.active {
+  background: var(--color-primary);
+  color: #ffffff;
+  border-color: var(--color-primary);
+}
+
+/* — hour slot buttons (Schedule grid) — */
+.slotbtn {
+  padding: 12px 8px;
+  border: 2px solid var(--color-border);
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--color-text);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+}
+
+.slotbtn .lbl {
+  display: block;
+  font-weight: 700;
+  font-size: 14.5px;
+}
+
+.slotbtn .sub {
+  display: block;
+  font-size: 11px;
+  margin-top: 3px;
+}
+
+.slotbtn.state-past {
+  background: var(--color-muted-soft);
+  color: var(--color-muted-text);
+  border-color: var(--color-muted-soft);
   cursor: not-allowed;
 }
 
-.hour-btn.booked {
-  background: var(--color-accent-100);
+.slotbtn.state-booked {
+  background: var(--color-coral-soft);
+  color: var(--color-coral-text);
+  border-color: var(--color-coral-soft);
+  cursor: not-allowed;
 }
 
-.hour-btn.blocked {
-  background: var(--color-neutral-100);
+.slotbtn.state-blocked-coach {
+  background: #ffffff;
+  color: var(--color-coral-text);
+  border-color: var(--color-accent);
 }
 
-/* — month calendar (MonthCalendar.tsx) — ports CalendarView.swift. */
-.calendar-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.slotbtn.state-blocked-student {
+  background: var(--color-muted-soft);
+  color: var(--color-muted-text);
+  border-color: var(--color-muted-soft);
+  cursor: not-allowed;
 }
 
-.calendar-header button {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-family: var(--font-heading);
-  font-weight: 800;
-  font-size: 15px;
+.slotbtn.state-open-coach {
+  background: #ffffff;
   color: var(--color-text);
-  padding: 4px 8px;
+  border-color: var(--color-border);
 }
 
-.calendar-weekday-row {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
+.slotbtn.state-available {
+  background: #ffffff;
+  color: var(--color-text);
+  border-color: var(--color-success);
 }
 
-.calendar-weekday-row span {
-  text-align: center;
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--color-text-muted, color-mix(in srgb, var(--color-text) 55%, transparent));
+.slotbtn.state-selected {
+  background: var(--color-primary);
+  color: #ffffff;
+  border-color: var(--color-primary);
 }
 
-.calendar-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
-}
-
-.calendar-day {
-  height: 36px;
+/* — avatar — */
+.avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  font-size: 13px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: var(--color-text);
-  font-family: inherit;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 20px;
+  flex: none;
 }
 
-.calendar-day.today {
-  background: var(--color-surface);
+/* — invite code box — */
+.invite-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--color-bg);
+  border: 1px dashed var(--color-border-dashed);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
 }
 
-.calendar-day.selected {
-  background: var(--color-neutral-900);
-  color: var(--color-bg);
+.invite-code {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  font-size: 15px;
+  flex: 1;
 }
 
-.calendar-day .dot {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--color-accent);
-  visibility: hidden;
+/* — dialog / QR modal — */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(18, 23, 43, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 20;
 }
 
-.calendar-day.marked .dot {
-  visibility: visible;
+.dialog {
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 24px;
+  width: 100%;
+  max-width: 340px;
+  text-align: center;
+  animation: bmc-pop 0.2s ease;
+}
+
+/* — misc layout helpers — */
+.row-scroll {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+
+.row-wrap {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .row-between {
@@ -311,15 +525,38 @@ body {
   gap: var(--space-2);
 }
 
-.text-muted-sm {
-  font-size: 12px;
-  color: color-mix(in srgb, var(--color-text) 55%, transparent);
-}
-
 .error-banner {
-  background: var(--color-accent-100);
-  color: var(--color-accent-800);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
   padding: var(--space-2) var(--space-3);
   font-size: 12px;
-  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+}
+
+.success-banner {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  font-weight: 600;
+  animation: bmc-pop 0.25s ease;
+}
+
+.slot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .profile-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
 }

@@ -1,0 +1,175 @@
+import { useMemo, useState } from "react";
+import { dateOnlyFromDate, displayDate, displayTime, slotLocationDisplay, type Booking, type HourAvailability } from "@bookmyclass/shared";
+import { useAppStore } from "../../state/AppStore";
+
+/// Web counterpart to the coach half of the Schedule tab in
+/// claude-design/project/BookMyClass App.dc.html. The mock's Schedule tab
+/// has no pending-approvals review UI (its simulated backend books
+/// directly, no approve/decline step) — folded in here as a section above
+/// the availability grid instead of a separate Overview tab, since the new
+/// design's nav has no Overview tab and real bookings do need coach
+/// approval (book_lesson_hours creates 'pending' rows).
+export function CoachScheduleScreen() {
+  const store = useAppStore();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const days = useMemo(() => {
+    const out: Date[] = [];
+    const now = new Date();
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(now);
+      d.setDate(now.getDate() + i);
+      d.setHours(0, 0, 0, 0);
+      out.push(d);
+    }
+    return out;
+  }, []);
+
+  const selectedDay = dateOnlyFromDate(store.selectedDate);
+  const hourLabel = (hour: number) => displayTime(`${String(hour % 24).padStart(2, "0")}:00:00`);
+
+  function selectDay(d: Date) {
+    store.setSelectedDate(d);
+    setMessage(null);
+  }
+
+  function slotClass(availability: HourAvailability): string {
+    switch (availability) {
+      case "past":
+        return "state-past";
+      case "booked":
+        return "state-booked";
+      case "blocked":
+        return "state-blocked-coach";
+      default:
+        return "state-open-coach";
+    }
+  }
+
+  function statusLabel(availability: HourAvailability): string {
+    switch (availability) {
+      case "past":
+        return "Past";
+      case "booked":
+        return "Booked";
+      case "blocked":
+        return "Blocked · tap to reopen";
+      default:
+        return "Open · tap to block";
+    }
+  }
+
+  async function toggleHour(hour: number) {
+    const availability = store.hourAvailability(selectedDay, hour);
+    if (availability === "open") {
+      setIsSubmitting(true);
+      await store.blockHour(selectedDay, hour);
+      setIsSubmitting(false);
+    } else if (availability === "blocked") {
+      const row = store.blockedHours.find((b) => b.date === selectedDay && b.start_hour === hour);
+      if (!row) return;
+      setIsSubmitting(true);
+      await store.unblockHour(row);
+      setIsSubmitting(false);
+    }
+  }
+
+  async function blockFullDay() {
+    setIsSubmitting(true);
+    for (let hour = store.bookableHourRange.start; hour < store.bookableHourRange.end; hour++) {
+      if (store.hourAvailability(selectedDay, hour) === "open") {
+        await store.blockHour(selectedDay, hour);
+      }
+    }
+    setIsSubmitting(false);
+    setMessage("Full day blocked.");
+  }
+
+  const pending = useMemo(() => store.bookings.filter((b) => b.status === "pending"), [store.bookings]);
+
+  async function respond(booking: Booking, approve: boolean) {
+    setIsSubmitting(true);
+    await (approve ? store.approveBooking(booking) : store.rejectBooking(booking));
+    setIsSubmitting(false);
+  }
+
+  return (
+    <>
+      <h1 style={{ fontSize: 28 }}>Your availability</h1>
+      <p className="text-muted" style={{ margin: "6px 0 28px", fontSize: 14.5 }}>
+        Pick a day, then tap slots to open or block them.
+      </p>
+
+      {pending.length > 0 && (
+        <>
+          <h3 style={{ fontSize: 16, margin: "0 0 12px", display: "flex", alignItems: "center", gap: 10 }}>
+            Pending requests <span className="badge badge-coral">{pending.length}</span>
+          </h3>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 26 }}>
+            {pending.map((b) => (
+              <div key={b.id} className="card">
+                <div className="row-between">
+                  <div>
+                    <p style={{ fontWeight: 700, fontSize: 15 }}>{b.student?.full_name ?? "A student"}</p>
+                    {b.slot && (
+                      <p className="text-muted">
+                        {displayDate(b.slot.date)} · {displayTime(b.slot.start_time)}
+                      </p>
+                    )}
+                    {b.slot && slotLocationDisplay(b.slot) && <p className="text-muted">{slotLocationDisplay(b.slot)}</p>}
+                  </div>
+                  <span style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: 17 }}>${b.price}</span>
+                </div>
+                <div className="row-wrap" style={{ marginTop: 8 }}>
+                  <button type="button" className="btn btn-primary" disabled={isSubmitting} onClick={() => respond(b, true)}>
+                    Approve
+                  </button>
+                  <button type="button" className="btn btn-danger-outline" disabled={isSubmitting} onClick={() => respond(b, false)}>
+                    Decline
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      <div className="row-scroll">
+        {days.map((d, i) => (
+          <button key={i} type="button" className={`daychip ${dateOnlyFromDate(d) === selectedDay ? "active" : ""}`} onClick={() => selectDay(d)}>
+            <span className="wd">{d.toLocaleDateString(undefined, { weekday: "short" })}</span>
+            <span className="dn">{d.getDate()}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="row-between" style={{ marginTop: 24, alignItems: "center" }}>
+        <p className="text-muted">Tap a slot to toggle it open or blocked for students.</p>
+        <button type="button" className="btn btn-coral-soft" disabled={isSubmitting} onClick={blockFullDay}>
+          Block full day
+        </button>
+      </div>
+
+      <div className="slot-grid" style={{ marginTop: 16 }}>
+        {Array.from({ length: store.bookableHourRange.end - store.bookableHourRange.start }, (_, i) => store.bookableHourRange.start + i).map((hour) => {
+          const availability = store.hourAvailability(selectedDay, hour);
+          return (
+            <button
+              key={hour}
+              type="button"
+              disabled={availability === "past" || availability === "booked" || isSubmitting}
+              className={`slotbtn ${slotClass(availability)}`}
+              onClick={() => toggleHour(hour)}
+            >
+              <span className="lbl">{hourLabel(hour)}</span>
+              <span className="sub">{statusLabel(availability)}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {message && <p className="success-banner" style={{ marginTop: 16 }}>{message}</p>}
+    </>
+  );
+}

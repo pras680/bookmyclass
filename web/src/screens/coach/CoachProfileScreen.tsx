@@ -1,0 +1,166 @@
+import { useEffect, useState } from "react";
+import { useAppStore } from "../../state/AppStore";
+
+/// Web counterpart to the coach half of the Profile tab in
+/// claude-design/project/BookMyClass App.dc.html, including the invite
+/// code box — display-only for now (see the profile-fields migration's
+/// comment on why this app doesn't yet enforce real multi-coach linking).
+export function CoachProfileScreen() {
+  const { profile, updateProfile } = useAppStore();
+  const [phone, setPhone] = useState("");
+  const [specialty, setSpecialty] = useState("");
+  const [hourlyRate, setHourlyRate] = useState("");
+  const [bio, setBio] = useState("");
+  const [certsText, setCertsText] = useState("");
+  const [locationsText, setLocationsText] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [copyLabel, setCopyLabel] = useState("Copy");
+
+  useEffect(() => {
+    if (!profile) return;
+    setPhone(profile.phone ?? "");
+    setSpecialty(profile.specialty ?? "");
+    setHourlyRate(profile.hourly_rate ?? "");
+    setBio(profile.bio ?? "");
+    setCertsText(profile.certifications.join(", "));
+    setLocationsText(profile.preferred_locations.join(", "));
+  }, [profile]);
+
+  if (!profile) return null;
+
+  const initials = profile.full_name
+    .split(" ")
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
+  function splitList(text: string) {
+    return text
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+
+  async function onSave() {
+    setIsSaving(true);
+    const ok = await updateProfile({
+      phone: phone || null,
+      specialty: specialty || null,
+      hourly_rate: hourlyRate || null,
+      bio: bio || null,
+      certifications: splitList(certsText),
+      preferred_locations: splitList(locationsText),
+    });
+    setIsSaving(false);
+    if (ok) {
+      setSaved(true);
+      setTimeout(() => setSaved(false), 1500);
+    }
+  }
+
+  function copyInviteCode() {
+    if (profile?.invite_code) void navigator.clipboard.writeText(profile.invite_code);
+    setCopyLabel("Copied!");
+    setTimeout(() => setCopyLabel("Copy"), 1500);
+  }
+
+  return (
+    <>
+      <h1 style={{ fontSize: 28 }}>Profile</h1>
+      <p className="text-muted" style={{ margin: "6px 0 28px", fontSize: 14.5 }}>
+        Your public coaching profile and invite code.
+      </p>
+
+      <div className="card" style={{ maxWidth: 640 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 20 }}>
+          <div className="avatar" style={{ background: "var(--color-primary-soft)", color: "var(--color-primary)" }}>
+            {initials}
+          </div>
+          <div>
+            <p style={{ fontWeight: 700, fontSize: 17 }}>{profile.full_name}</p>
+            <p className="text-muted">{specialty || "Coach"}</p>
+          </div>
+        </div>
+
+        <div className="profile-grid">
+          <div className="field">
+            <label>Email</label>
+            <input className="input" value={profile.email ?? ""} disabled />
+          </div>
+          <div className="field">
+            <label>Phone</label>
+            <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          </div>
+          <div className="field">
+            <label>Specialty</label>
+            <input className="input" placeholder="e.g. Tennis, junior development" value={specialty} onChange={(e) => setSpecialty(e.target.value)} />
+          </div>
+          <div className="field">
+            <label>Hourly rate</label>
+            <input className="input" placeholder="e.g. $65 / hour" value={hourlyRate} onChange={(e) => setHourlyRate(e.target.value)} />
+          </div>
+        </div>
+
+        <div className="field" style={{ marginTop: 14 }}>
+          <label>Bio</label>
+          <textarea className="input" rows={3} value={bio} onChange={(e) => setBio(e.target.value)} />
+        </div>
+
+        <div className="field" style={{ marginTop: 14 }}>
+          <label>Certifications</label>
+          <input className="input" placeholder="Comma-separated, e.g. USPTA Certified, First Aid / CPR" value={certsText} onChange={(e) => setCertsText(e.target.value)} />
+          {profile.certifications.length > 0 && (
+            <div className="row-wrap" style={{ marginTop: 8 }}>
+              {profile.certifications.map((c) => (
+                <span key={c} className="badge badge-info">
+                  {c}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="field" style={{ marginTop: 14 }}>
+          <label>Preferred court locations</label>
+          <input className="input" placeholder="Comma-separated, e.g. Riverside Tennis Club" value={locationsText} onChange={(e) => setLocationsText(e.target.value)} />
+          {profile.preferred_locations.length > 0 && (
+            <div className="row-wrap" style={{ marginTop: 8 }}>
+              {profile.preferred_locations.map((l) => (
+                <span key={l} className="badge badge-success">
+                  {l}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="field" style={{ marginTop: 14 }}>
+          <label>Your invite code</label>
+          <div className="invite-box">
+            <span className="invite-code">{profile.invite_code ?? "—"}</span>
+            <button type="button" className="btn btn-dark" style={{ padding: "7px 12px", fontSize: 12.5 }} onClick={copyInviteCode}>
+              {copyLabel}
+            </button>
+          </div>
+        </div>
+
+        <button type="button" className="btn btn-primary" style={{ marginTop: 22, padding: "12px 24px", alignSelf: "flex-start" }} disabled={isSaving} onClick={onSave}>
+          {isSaving ? "Saving…" : saved ? "Saved!" : "Save changes"}
+        </button>
+      </div>
+
+      <SignOutRow />
+    </>
+  );
+}
+
+function SignOutRow() {
+  const { signOut } = useAppStore();
+  return (
+    <button type="button" className="btn btn-outline" style={{ marginTop: 20 }} onClick={() => void signOut()}>
+      Sign out
+    </button>
+  );
+}

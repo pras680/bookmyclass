@@ -4,7 +4,7 @@
 // State/AppStore.swift — keep the two in sync when either changes; these
 // mirror (not replace) the server-side checks in supabase/migrations,
 // which remain the actual source of truth/enforcement.
-import type { Booking, BlockedHour, DateOnly, HourAvailability, Slot, TimeString } from "./types.js";
+import type { Booking, BlockedHour, DateOnly, HourAvailability, Slot, StringingJob, StringingStatus, TimeString } from "./types.js";
 
 /// Bookable window for private lessons; matches book_lesson_hours' own check.
 export const BOOKABLE_HOUR_RANGE = { start: 8, end: 22 } as const;
@@ -108,6 +108,34 @@ export function isBookingReschedulable(booking: Pick<Booking, "status" | "slot">
   return isBookingCancellable(booking);
 }
 
+/// Whether the session this booking is for has already happened — the
+/// student's "mark paid" / "cancel payment" actions and the coach's
+/// "pending payment" label are both gated on this, not just on
+/// `status === 'confirmed'`, per mark_payment_awaiting/cancel_payment's
+/// server-side checks in supabase/migrations/20260821133957_payment_status_workflow.sql.
+export function isSessionOver(booking: Pick<Booking, "status" | "slot">): boolean {
+  if (booking.status !== "confirmed" && booking.status !== "completed") return false;
+  const slot = booking.slot;
+  if (!slot) return false;
+  const end = new Date(asLocalDate(slot.date).getTime() + secondsSinceMidnight(slot.end_time) * 1000);
+  return end < new Date();
+}
+
+/// A student can self-report a PayNow payment (mark_payment_awaiting) once
+/// the booking is confirmed and no payment action has been taken yet.
+export function canMarkPaymentAwaiting(booking: Pick<Booking, "status" | "payment_status">): boolean {
+  return (booking.status === "confirmed" || booking.status === "completed") && booking.payment_status === "unpaid";
+}
+
+/// A student can flag "this class didn't happen" from unpaid or
+/// already-self-reported state — see cancel_payment.
+export function canCancelPayment(booking: Pick<Booking, "status" | "payment_status">): boolean {
+  return (
+    (booking.status === "confirmed" || booking.status === "completed") &&
+    (booking.payment_status === "unpaid" || booking.payment_status === "awaiting_confirmation")
+  );
+}
+
 /// Open/booked/blocked/past for one hour on one day — the single source
 /// of truth both Book (student) and Schedule (coach) render from. Mirrors
 /// AppStore.hourAvailability(date:hour:) in the iOS app.
@@ -141,4 +169,25 @@ export function hourAvailability(
 
   if (blockedHours.some((b) => b.date === date && b.start_hour === hour)) return "blocked";
   return "open";
+}
+
+// ── Stringing payments (mirrors the booking payment helpers above — same
+// state machine, see supabase/migrations/20260821155720_stringing_payment_status.sql) ──
+
+export function canMarkStringingPaymentAwaiting(job: Pick<StringingJob, "payment_status">): boolean {
+  return job.payment_status === "unpaid";
+}
+
+export function canCancelStringingPayment(job: Pick<StringingJob, "payment_status">): boolean {
+  return job.payment_status === "unpaid" || job.payment_status === "awaiting_confirmation";
+}
+
+/// Queued -> in progress -> ready -> picked up. Used by the coach's
+/// "Advance status" action on the Stringing tab; `null` once picked up
+/// (terminal state, nothing further to advance to).
+const STRINGING_STATUS_SEQUENCE: StringingStatus[] = ["queued", "in_progress", "ready", "picked_up"];
+
+export function nextStringingStatus(status: StringingStatus): StringingStatus | null {
+  const index = STRINGING_STATUS_SEQUENCE.indexOf(status);
+  return index >= 0 && index < STRINGING_STATUS_SEQUENCE.length - 1 ? STRINGING_STATUS_SEQUENCE[index + 1] : null;
 }

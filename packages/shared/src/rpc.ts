@@ -48,7 +48,23 @@ export interface RpcSignatures {
     params: { p_booking_id: string };
     returns: Booking;
   };
+  mark_payment_awaiting: {
+    params: { p_booking_id: string };
+    returns: Booking;
+  };
+  cancel_payment: {
+    params: { p_booking_id: string };
+    returns: Booking;
+  };
   mark_stringing_paid: {
+    params: { p_job_id: string };
+    returns: StringingJob;
+  };
+  mark_stringing_payment_awaiting: {
+    params: { p_job_id: string };
+    returns: StringingJob;
+  };
+  cancel_stringing_payment: {
     params: { p_job_id: string };
     returns: StringingJob;
   };

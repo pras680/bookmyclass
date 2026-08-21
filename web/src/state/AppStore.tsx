@@ -3,6 +3,7 @@ import type { Session } from "@supabase/supabase-js";
 import {
   dateOnlyFromDate,
   hourAvailability as computeHourAvailability,
+  nextStringingStatus,
   BOOKABLE_HOUR_RANGE,
   LESSON_HOURLY_RATE,
   type AppNotification,
@@ -13,6 +14,7 @@ import {
   type HourAvailability,
   type Profile,
   type Slot,
+  type StringingJob,
 } from "@bookmyclass/shared";
 import { supabase } from "../lib/supabaseClient";
 
@@ -21,8 +23,8 @@ import { supabase } from "../lib/supabaseClient";
 /// read/write through this store only, never `supabase` directly, same
 /// rule as the iOS app. Fetch/mutation shapes below mirror that file
 /// function-for-function; see it for the fuller picture (push tokens,
-/// stringing jobs, recurring rules, waitlist, coach roster — not yet
-/// ported here, left as follow-up work once the web shell is in place).
+/// recurring rules, waitlist, dependents, coach roster — not yet ported
+/// here, left as follow-up work once the web shell is in place).
 interface AppStoreValue {
   session: Session | null;
   profile: Profile | null;
@@ -36,6 +38,8 @@ interface AppStoreValue {
   bookings: Booking[];
   blockedHours: BlockedHour[];
   notifications: AppNotification[];
+  coachProfile: Profile | null;
+  stringingJobs: StringingJob[];
 
   visibleMonth: Date;
   setVisibleMonth: (date: Date) => void;
@@ -59,6 +63,19 @@ interface AppStoreValue {
   approveBooking: (booking: Booking) => Promise<boolean>;
   rejectBooking: (booking: Booking) => Promise<boolean>;
   markBookingPaid: (booking: Booking) => Promise<boolean>;
+  markPaymentAwaiting: (booking: Booking) => Promise<boolean>;
+  cancelPayment: (booking: Booking) => Promise<boolean>;
+
+  blockHour: (date: DateOnly, hour: number) => Promise<boolean>;
+  unblockHour: (blocked: BlockedHour) => Promise<boolean>;
+
+  submitStringingRequest: (racket: string, stringType: string, tension: number, notes: string, readyByDate: DateOnly | null) => Promise<boolean>;
+  markStringingPaid: (job: StringingJob) => Promise<boolean>;
+  markStringingPaymentAwaiting: (job: StringingJob) => Promise<boolean>;
+  cancelStringingPayment: (job: StringingJob) => Promise<boolean>;
+  advanceStringingStatus: (job: StringingJob) => Promise<boolean>;
+
+  updateProfile: (patch: Partial<Profile>) => Promise<boolean>;
 
   hourAvailability: (date: DateOnly, hour: number) => HourAvailability;
 
@@ -86,6 +103,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [blockedHours, setBlockedHours] = useState<BlockedHour[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [coachProfile, setCoachProfile] = useState<Profile | null>(null);
+  const [stringingJobs, setStringingJobs] = useState<StringingJob[]>([]);
 
   const today = useMemo(() => {
     const d = new Date();
@@ -112,6 +131,13 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     const { data, error } = await supabase.from("courts").select().order("name");
     if (error) return setErrorMessage(`Couldn't load courts: ${error.message}`);
     setCourts((data ?? []) as Court[]);
+  }, []);
+
+  const fetchCoachProfile = useCallback(async () => {
+    // Fine to come back empty before any coach account exists yet — same
+    // as fetchCoachProfile() in AppStore.swift, so don't surface an error.
+    const { data } = await supabase.from("profiles").select().eq("role", "coach").limit(1).single();
+    if (data) setCoachProfile(data as Profile);
   }, []);
 
   const fetchSlots = useCallback(async (month: Date) => {
@@ -156,9 +182,19 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     setNotifications((data ?? []) as AppNotification[]);
   }, []);
 
+  const fetchStringingJobs = useCallback(async () => {
+    // Same ambiguous-embed issue as fetchBookings() — qualify by FK name.
+    const { data, error } = await supabase
+      .from("stringing_jobs")
+      .select("*, student:profiles!stringing_jobs_student_id_fkey(*)")
+      .order("created_at", { ascending: false });
+    if (error) return setErrorMessage(`Couldn't load stringing jobs: ${error.message}`);
+    setStringingJobs((data ?? []) as StringingJob[]);
+  }, []);
+
   const refreshAll = useCallback(async () => {
-    await Promise.all([fetchSlots(visibleMonth), fetchBookings(), fetchBlockedHours(visibleMonth), fetchNotifications()]);
-  }, [fetchSlots, fetchBookings, fetchBlockedHours, fetchNotifications, visibleMonth]);
+    await Promise.all([fetchSlots(visibleMonth), fetchBookings(), fetchBlockedHours(visibleMonth), fetchNotifications(), fetchStringingJobs()]);
+  }, [fetchSlots, fetchBookings, fetchBlockedHours, fetchNotifications, fetchStringingJobs, visibleMonth]);
 
   const lastSignedInUserId = useRef<string | null>(null);
   const realtimeChannel = useRef<ReturnType<typeof supabase.channel> | null>(null);
@@ -170,6 +206,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     setBookings([]);
     setBlockedHours([]);
     setNotifications([]);
+    setCoachProfile(null);
+    setStringingJobs([]);
     realtimeChannel.current?.unsubscribe();
     realtimeChannel.current = null;
   }, []);
@@ -185,6 +223,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         })
         .on("postgres_changes", { event: "*", schema: "public", table: "slots" }, () => fetchSlots(visibleMonth))
         .on("postgres_changes", { event: "*", schema: "public", table: "blocked_hours" }, () => fetchBlockedHours(visibleMonth))
+        .on("postgres_changes", { event: "*", schema: "public", table: "stringing_jobs" }, () => fetchStringingJobs())
         .on(
           "postgres_changes",
           { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
@@ -193,16 +232,35 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         .subscribe();
       realtimeChannel.current = channel;
     },
-    [fetchBookings, fetchSlots, fetchBlockedHours, fetchNotifications, visibleMonth]
+    [fetchBookings, fetchSlots, fetchBlockedHours, fetchStringingJobs, fetchNotifications, visibleMonth]
   );
 
   const onSignedIn = useCallback(
     async (userId: string) => {
       await fetchProfile(userId);
-      await Promise.all([fetchCourts(), fetchSlots(visibleMonth), fetchBookings(), fetchBlockedHours(visibleMonth), fetchNotifications()]);
+      await Promise.all([
+        fetchCourts(),
+        fetchSlots(visibleMonth),
+        fetchBookings(),
+        fetchBlockedHours(visibleMonth),
+        fetchNotifications(),
+        fetchCoachProfile(),
+        fetchStringingJobs(),
+      ]);
       subscribeRealtime(userId);
     },
-    [fetchProfile, fetchCourts, fetchSlots, fetchBookings, fetchBlockedHours, fetchNotifications, subscribeRealtime, visibleMonth]
+    [
+      fetchProfile,
+      fetchCourts,
+      fetchSlots,
+      fetchBookings,
+      fetchBlockedHours,
+      fetchNotifications,
+      fetchCoachProfile,
+      fetchStringingJobs,
+      subscribeRealtime,
+      visibleMonth,
+    ]
   );
 
   const isSignedInRef = useRef(false);
@@ -351,6 +409,149 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     [fetchBookings]
   );
 
+  const markPaymentAwaiting = useCallback(
+    async (booking: Booking) => {
+      const { error } = await supabase.rpc("mark_payment_awaiting", { p_booking_id: booking.id });
+      if (error) {
+        setErrorMessage(`Couldn't mark that as paid: ${error.message}`);
+        return false;
+      }
+      await fetchBookings();
+      return true;
+    },
+    [fetchBookings]
+  );
+
+  const cancelPayment = useCallback(
+    async (booking: Booking) => {
+      const { error } = await supabase.rpc("cancel_payment", { p_booking_id: booking.id });
+      if (error) {
+        setErrorMessage(`Couldn't cancel that payment: ${error.message}`);
+        return false;
+      }
+      await fetchBookings();
+      return true;
+    },
+    [fetchBookings]
+  );
+
+  const blockHour = useCallback(
+    async (date: DateOnly, hour: number) => {
+      if (!session?.user.id) return false;
+      const { error } = await supabase.from("blocked_hours").insert({ coach_id: session.user.id, date, start_hour: hour });
+      if (error) {
+        setErrorMessage(`Couldn't block that hour: ${error.message}`);
+        return false;
+      }
+      await fetchBlockedHours(visibleMonth);
+      return true;
+    },
+    [session, fetchBlockedHours, visibleMonth]
+  );
+
+  const unblockHour = useCallback(
+    async (blocked: BlockedHour) => {
+      const { error } = await supabase.from("blocked_hours").delete().eq("id", blocked.id);
+      if (error) {
+        setErrorMessage(`Couldn't unblock that hour: ${error.message}`);
+        return false;
+      }
+      await fetchBlockedHours(visibleMonth);
+      return true;
+    },
+    [fetchBlockedHours, visibleMonth]
+  );
+
+  const submitStringingRequest = useCallback(
+    async (racket: string, stringType: string, tension: number, notes: string, readyByDate: DateOnly | null) => {
+      if (!session?.user.id) return false;
+      const { error } = await supabase.from("stringing_jobs").insert({
+        student_id: session.user.id,
+        racket,
+        string_type: stringType,
+        tension,
+        notes: notes || null,
+        ready_by_date: readyByDate,
+        price: 45,
+      });
+      if (error) {
+        setErrorMessage(`Couldn't submit that request: ${error.message}`);
+        return false;
+      }
+      await fetchStringingJobs();
+      return true;
+    },
+    [session, fetchStringingJobs]
+  );
+
+  const markStringingPaid = useCallback(
+    async (job: StringingJob) => {
+      const { error } = await supabase.rpc("mark_stringing_paid", { p_job_id: job.id });
+      if (error) {
+        setErrorMessage(`Couldn't confirm payment: ${error.message}`);
+        return false;
+      }
+      await fetchStringingJobs();
+      return true;
+    },
+    [fetchStringingJobs]
+  );
+
+  const markStringingPaymentAwaiting = useCallback(
+    async (job: StringingJob) => {
+      const { error } = await supabase.rpc("mark_stringing_payment_awaiting", { p_job_id: job.id });
+      if (error) {
+        setErrorMessage(`Couldn't mark that as paid: ${error.message}`);
+        return false;
+      }
+      await fetchStringingJobs();
+      return true;
+    },
+    [fetchStringingJobs]
+  );
+
+  const cancelStringingPayment = useCallback(
+    async (job: StringingJob) => {
+      const { error } = await supabase.rpc("cancel_stringing_payment", { p_job_id: job.id });
+      if (error) {
+        setErrorMessage(`Couldn't cancel that payment: ${error.message}`);
+        return false;
+      }
+      await fetchStringingJobs();
+      return true;
+    },
+    [fetchStringingJobs]
+  );
+
+  const advanceStringingStatus = useCallback(
+    async (job: StringingJob) => {
+      const next = nextStringingStatus(job.status);
+      if (!next) return false;
+      const { error } = await supabase.from("stringing_jobs").update({ status: next }).eq("id", job.id);
+      if (error) {
+        setErrorMessage(`Couldn't update that job: ${error.message}`);
+        return false;
+      }
+      await fetchStringingJobs();
+      return true;
+    },
+    [fetchStringingJobs]
+  );
+
+  const updateProfile = useCallback(
+    async (patch: Partial<Profile>) => {
+      if (!session?.user.id) return false;
+      const { error } = await supabase.from("profiles").update(patch).eq("id", session.user.id);
+      if (error) {
+        setErrorMessage(`Couldn't save your profile: ${error.message}`);
+        return false;
+      }
+      await fetchProfile(session.user.id);
+      return true;
+    },
+    [session, fetchProfile]
+  );
+
   const hourAvailability = useCallback(
     (date: DateOnly, hour: number) => computeHourAvailability(date, hour, bookings, blockedHours),
     [bookings, blockedHours]
@@ -368,6 +569,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     bookings,
     blockedHours,
     notifications,
+    coachProfile,
+    stringingJobs,
     visibleMonth,
     setVisibleMonth,
     selectedDate,
@@ -386,6 +589,16 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     approveBooking,
     rejectBooking,
     markBookingPaid,
+    markPaymentAwaiting,
+    cancelPayment,
+    blockHour,
+    unblockHour,
+    submitStringingRequest,
+    markStringingPaid,
+    markStringingPaymentAwaiting,
+    cancelStringingPayment,
+    advanceStringingStatus,
+    updateProfile,
     hourAvailability,
     bookableHourRange: BOOKABLE_HOUR_RANGE,
     lessonHourlyRate: LESSON_HOURLY_RATE,

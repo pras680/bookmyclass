@@ -22,12 +22,30 @@ export const bookingStatusDisplayName: Record<BookingStatus, string> = {
   completed: "Completed",
 };
 
+/// A booking's payment lifecycle, layered on top of `paid`/`paid_at`/
+/// `confirmed_by` (which keep their existing meaning — `paid` is only ever
+/// true once the coach has manually confirmed via mark_booking_paid; PayNow
+/// has no verification API, see PayNowQRBuilder in business.ts). Valid
+/// transitions: unpaid -> awaiting_confirmation -> paid, or
+/// unpaid | awaiting_confirmation -> cancelled — see
+/// supabase/migrations/20260821133957_payment_status_workflow.sql.
+export type PaymentStatus = "unpaid" | "awaiting_confirmation" | "paid" | "cancelled";
+
+export const paymentStatusDisplayName: Record<PaymentStatus, string> = {
+  unpaid: "Unpaid",
+  awaiting_confirmation: "Awaiting confirmation",
+  paid: "Paid",
+  cancelled: "Payment cancelled",
+};
+
 export type NotificationType =
   | "booking_submitted"
   | "booking_confirmed"
   | "booking_declined"
   | "booking_rescheduled"
-  | "waitlist_promoted";
+  | "waitlist_promoted"
+  | "payment_marked_paid"
+  | "payment_cancelled";
 
 export type StringingStatus = "queued" | "in_progress" | "ready" | "picked_up";
 
@@ -53,6 +71,24 @@ export interface Profile {
   email: string | null;
   member_since: string; // timestamptz
   default_meeting_link: string | null;
+
+  // Added for the Claude Design redesign's Profile tab (see
+  // supabase/migrations/20260821135454_profile_richer_fields.sql). Coach
+  // fields: bio/specialty/hourly_rate/certifications/invite_code. Student
+  // fields: skill_level/racquet/emergency_contact/birthday.
+  // preferred_locations applies to both roles.
+  bio: string | null;
+  specialty: string | null;
+  hourly_rate: string | null;
+  certifications: string[];
+  preferred_locations: string[];
+  skill_level: string | null;
+  racquet: string | null;
+  emergency_contact: string | null;
+  birthday: DateOnly | null;
+  /// Cosmetic/display-only for now — this app is still single-coach, so
+  /// nothing actually validates a student signup against this code yet.
+  invite_code: string | null;
 }
 
 export interface Court {
@@ -100,6 +136,7 @@ export interface Booking {
   paid: boolean;
   paid_at: string | null;
   confirmed_by: string | null;
+  payment_status: PaymentStatus;
   created_at: string;
   dependent_id: string | null;
   slot?: Slot | null;
@@ -120,6 +157,7 @@ export interface StringingJob {
   paid: boolean;
   paid_at: string | null;
   confirmed_by: string | null;
+  payment_status: PaymentStatus;
   created_at: string;
   student?: Profile | null;
 }

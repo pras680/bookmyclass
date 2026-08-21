@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="_ds/modernist-ce72a659-18ed-436d-b789-70ed4bae006e/styles.css">
+  <script src="_ds/modernist-ce72a659-18ed-436d-b789-70ed4bae006e/_ds_bundle.js"></script>
+  <style>
+    html,body{ margin:0; }
+    .page{ min-height:100vh; display:grid; grid-template-columns:minmax(0,7fr) minmax(360px,5fr); }
+    @media (max-width:900px){ .page{ grid-template-columns:1fr; } }
+
+    .brand{ background:var(--color-accent); color:var(--color-bg); padding:clamp(28px,4vw,56px); display:flex; flex-direction:column; }
+    .brand-top{ font-size:13px; letter-spacing:.08em; text-transform:uppercase; font-weight:700; }
+    .brand h1{ font-family:var(--font-heading); font-weight:var(--font-heading-weight); font-size:clamp(38px,4.6vw,60px); line-height:1.05; letter-spacing:-.02em; max-width:14ch; margin:clamp(24px,4vw,48px) 0 0; }
+    .brand p.sub{ font-size:16px; line-height:1.6; max-width:40ch; margin:20px 0 0; color:color-mix(in srgb, var(--color-bg) 90%, transparent); }
+
+    .chips{ display:flex; gap:12px; flex-wrap:wrap; margin-top:32px; }
+    .chip{ display:flex; align-items:center; gap:8px; border:2px solid color-mix(in srgb, var(--color-bg) 35%, transparent); padding:10px 14px; font-size:14px; }
+    .chip svg{ width:18px; height:18px; flex-shrink:0; }
+
+    .brand-spacer{ flex:1; }
+
+    .ticker-block{ border-top:2px solid color-mix(in srgb, var(--color-bg) 35%, transparent); padding-top:20px; margin-top:32px; }
+    .ticker-label{ display:flex; align-items:center; gap:8px; font-size:13px; letter-spacing:.08em; text-transform:uppercase; font-weight:700; margin-bottom:14px; }
+    .ticker-label svg{ width:16px; height:16px; }
+    .ticker{ overflow:hidden; white-space:nowrap; }
+    .ticker-track{ display:inline-flex; gap:56px; animation:scroll-left 32s linear infinite; }
+    .ticker-track span{ font-size:15px; }
+    @keyframes scroll-left{ from{ transform:translateX(0); } to{ transform:translateX(-50%); } }
+
+    .stats-row{ display:flex; gap:clamp(24px,3vw,48px); margin-top:32px; }
+    .stats-row .num{ font-family:var(--font-heading); font-weight:var(--font-heading-weight); font-size:32px; line-height:1; }
+    .stats-row .label{ font-size:12.5px; letter-spacing:.06em; text-transform:uppercase; color:color-mix(in srgb, var(--color-bg) 82%, transparent); margin-top:6px; }
+
+    .auth-side{ display:flex; flex-direction:column; padding:clamp(28px,4vw,56px); background:var(--color-bg); }
+    .auth-brand{ display:flex; align-items:center; gap:10px; font-family:var(--font-heading); font-weight:var(--font-heading-weight); font-size:18px; }
+    .auth-brand svg{ width:22px; height:22px; color:var(--color-accent); }
+    .auth-card{ flex:1; display:flex; flex-direction:column; justify-content:center; max-width:400px; margin:0 auto; width:100%; }
+    .auth-card h2{ font-family:var(--font-heading); font-weight:var(--font-heading-weight); font-size:28px; letter-spacing:-.01em; margin:0 0 6px; }
+    .auth-card .lede{ font-size:14.5px; color:color-mix(in srgb, var(--color-text) 68%, transparent); margin:0 0 24px; }
+
+    .seg{ display:grid; grid-template-columns:1fr 1fr; }
+    .field{ margin-top:16px; }
+    .field label{ display:block; font-size:12.5px; letter-spacing:.05em; text-transform:uppercase; margin-bottom:6px; color:color-mix(in srgb, var(--color-text) 70%, transparent); }
+    .invite-help{ font-size:13px; color:color-mix(in srgb, var(--color-text) 62%, transparent); margin:6px 0 0; }
+    .submit-row{ margin-top:24px; }
+    .switch-row{ margin-top:20px; font-size:14px; text-align:left; color:color-mix(in srgb, var(--color-text) 70%, transparent); }
+    .switch-row a{ color:var(--color-accent-700); text-decoration:underline; cursor:pointer; }
+    .switch-row a:hover{ color:var(--color-accent); }
+  </style>
+</helmet>
+
+<div class="page">
+
+  <section class="brand">
+    <div class="brand-top">BookMyClass</div>
+    <h1>One schedule. Every coach, every athlete, on time.</h1>
+    <p class="sub">Coaches run their whole calendar from here. Athletes join with an invite code and book straight onto their coach's open slots — no double-bookings, no back-and-forth.</p>
+
+    <div class="chips">
+      <div class="chip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.5a4 4 0 1 1 1.1-7.85 5 5 0 0 1 9.7 1.6A3.5 3.5 0 0 1 16.5 17H6.5"></path><circle cx="18" cy="6" r="3"></circle><path d="M18 3v1.2M18 8.8V10M20.6 4.4l-.85.85M15.4 7.6l-.85.85M21 6h-1.2M14.2 6h-1.2"></path></svg>
+        <span>68°F · Clear · Good for outdoor drills</span>
+      </div>
+      <div class="chip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c-1.5 3-3 5.5-3 8.5a3 3 0 0 0 6 0C15 7.5 13.5 5 12 2Z"></path><path d="M9.5 14c-.6 1-1 2.1-1 3.2a3.5 3.5 0 0 0 7 0c0-1.1-.4-2.2-1-3.2"></path></svg>
+        <span>12-day booking streak</span>
+      </div>
+    </div>
+
+    <div class="brand-spacer"></div>
+
+    <div class="ticker-block">
+      <div class="ticker-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="0"></rect><path d="M7 9h6M7 12.5h10M7 16h10"></path></svg>
+        On the field today
+      </div>
+      <div class="ticker">
+        <div class="ticker-track">
+          <span>Youth soccer league opens fall registration</span>
+          <span>Regional swim meet sets new relay record</span>
+          <span>Clear skies forecast for weekend tournaments</span>
+          <span>Tennis academies report record fall enrollment</span>
+          <span>Youth soccer league opens fall registration</span>
+          <span>Regional swim meet sets new relay record</span>
+          <span>Clear skies forecast for weekend tournaments</span>
+          <span>Tennis academies report record fall enrollment</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div><p class="num">0</p><p class="label">Double-bookings</p></div>
+      <div><p class="num">6hrs</p><p class="label">Admin saved weekly</p></div>
+      <div><p class="num">2min</p><p class="label">To reschedule</p></div>
+    </div>
+  </section>
+
+  <section class="auth-side">
+    <div class="auth-brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="0"></rect><path d="M3 9h18M8 2v4M16 2v4"></path></svg>
+      BookMyClass
+    </div>
+
+    <div class="auth-card">
+      <h2>{{ heading }}</h2>
+      <p class="lede">{{ lede }}</p>
+
+      <div class="seg" role="tablist" aria-label="Account type">
+        <button type="button" class="seg-opt" aria-selected="{{ isCoach }}" onClick="{{ selectCoach }}">Coach</button>
+        <button type="button" class="seg-opt" aria-selected="{{ isStudent }}" onClick="{{ selectStudent }}">Student / Athlete</button>
+      </div>
+
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" class="input" type="email" placeholder="you@example.com">
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" class="input" type="password" placeholder="••••••••">
+      </div>
+
+      <sc-if value="{{ isStudent }}" hint-placeholder-val="{{ false }}">
+        <div class="field">
+          <label for="invite">Invite code</label>
+          <input id="invite" class="input" type="text" placeholder="e.g. COACH-7F3K">
+          <p class="invite-help">Get this from your coach — it links your bookings to their schedule.</p>
+        </div>
+      </sc-if>
+
+      <div class="submit-row">
+        <button type="button" class="btn btn-primary btn-block">{{ submitLabel }}</button>
+      </div>
+
+      <p class="switch-row">{{ footerPrompt }} <a onClick="{{ toggleMode }}">{{ footerAction }}</a></p>
+    </div>
+  </section>
+
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { role: 'coach', mode: 'signin' };
+
+  renderVals() {
+    const isCoach = this.state.role === 'coach';
+    const isStudent = !isCoach;
+    const isSignIn = this.state.mode === 'signin';
+    const heading = isSignIn ? 'Sign in' : (isCoach ? 'Create your coach account' : 'Join with your invite code');
+    const lede = isCoach
+      ? (isSignIn ? 'Manage your calendar, athletes and invoices.' : 'Set up your schedule in under five minutes.')
+      : (isSignIn ? 'Book sessions on your coach\'s open slots.' : 'Enter the invite code your coach shared with you.');
+    const submitLabel = isSignIn ? 'Sign in' : (isCoach ? 'Create account' : 'Join with invite code');
+    const footerPrompt = isSignIn ? 'New here?' : 'Already have an account?';
+    const footerAction = isSignIn ? 'Create an account' : 'Sign in instead';
+
+    return {
+      isCoach, isStudent, heading, lede, submitLabel, footerPrompt, footerAction,
+      selectCoach: () => this.setState({ role: 'coach' }),
+      selectStudent: () => this.setState({ role: 'student' }),
+      toggleMode: () => this.setState(s => ({ mode: s.mode === 'signin' ? 'signup' : 'signin' })),
+    };
+  }
+}
+
+</script>
+</body>
+</html>
