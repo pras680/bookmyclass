@@ -4,7 +4,7 @@
 // State/AppStore.swift — keep the two in sync when either changes; these
 // mirror (not replace) the server-side checks in supabase/migrations,
 // which remain the actual source of truth/enforcement.
-import type { Booking, BlockedHour, DateOnly, HourAvailability, Slot, StringingJob, StringingStatus, TimeString } from "./types.js";
+import type { Booking, BlockedHour, DateOnly, HourAvailability, Slot, StringingJob, StringingStatus, StudentPackage, TimeString } from "./types.js";
 
 /// Bookable window for private lessons; matches book_lesson_hours' own check.
 export const BOOKABLE_HOUR_RANGE = { start: 8, end: 22 } as const;
@@ -190,4 +190,27 @@ const STRINGING_STATUS_SEQUENCE: StringingStatus[] = ["queued", "in_progress", "
 export function nextStringingStatus(status: StringingStatus): StringingStatus | null {
   const index = STRINGING_STATUS_SEQUENCE.indexOf(status);
   return index >= 0 && index < STRINGING_STATUS_SEQUENCE.length - 1 ? STRINGING_STATUS_SEQUENCE[index + 1] : null;
+}
+
+// ── Package hours (see supabase/migrations/20260821161138_package_hours.sql) ──
+
+export function isPackageUsable(pkg: Pick<StudentPackage, "payment_status" | "remaining_hours">, hoursNeeded: number): boolean {
+  return pkg.payment_status === "paid" && pkg.remaining_hours >= hoursNeeded;
+}
+
+export function canMarkPackagePaymentAwaiting(pkg: Pick<StudentPackage, "payment_status">): boolean {
+  return pkg.payment_status === "unpaid";
+}
+
+export function canCancelPackagePurchase(pkg: Pick<StudentPackage, "payment_status">): boolean {
+  return pkg.payment_status === "unpaid" || pkg.payment_status === "awaiting_confirmation";
+}
+
+/// A student can only withdraw/cancel a package-funded booking through the
+/// normal cancel flow the same as any other — this just tells the UI
+/// whether that cancellation is the "instant" kind or will require the
+/// coach's approval (see cancel_booking's server-side branch), so it can
+/// show the right confirmation copy before the student commits to it.
+export function packageCancelNeedsApproval(booking: Pick<Booking, "status" | "package_id">): boolean {
+  return booking.package_id != null && booking.status === "confirmed";
 }

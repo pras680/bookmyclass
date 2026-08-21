@@ -45,7 +45,10 @@ export type NotificationType =
   | "booking_rescheduled"
   | "waitlist_promoted"
   | "payment_marked_paid"
-  | "payment_cancelled";
+  | "payment_cancelled"
+  | "package_refund_requested"
+  | "package_refund_approved"
+  | "package_refund_rejected";
 
 export type StringingStatus = "queued" | "in_progress" | "ready" | "picked_up";
 
@@ -139,7 +142,52 @@ export interface Booking {
   payment_status: PaymentStatus;
   created_at: string;
   dependent_id: string | null;
+
+  /// Non-null when this lesson was paid for out of a package's prepaid
+  /// hours instead of per-session (price is 0 in that case) — see
+  /// supabase/migrations/20260821161138_package_hours.sql.
+  package_id: string | null;
+  package_hours_consumed: number | null;
+  /// Set only when a student cancels an already-*confirmed* package
+  /// booking — the coach must approve (hour refunded) or reject (hour
+  /// stays spent). Null otherwise, including for a withdrawn still-pending
+  /// request or a coach-initiated cancellation (both refund immediately,
+  /// no approval step).
+  package_refund_status: PackageRefundStatus | null;
+
   slot?: Slot | null;
+  student?: Profile | null;
+}
+
+export type PackageRefundStatus = "pending" | "approved" | "rejected";
+
+/// The coach's catalog of package offerings (e.g. "8 sessions / $600").
+export interface PackagePlan {
+  id: string;
+  coach_id: string;
+  name: string;
+  num_hours: number;
+  price: number;
+  active: boolean;
+  created_at: string;
+}
+
+/// A student's purchased instance of a plan — denormalized snapshot of the
+/// plan's name/hours/price at purchase time, plus its own remaining_hours
+/// balance that depletes as the student books lessons against it.
+export interface StudentPackage {
+  id: string;
+  student_id: string;
+  plan_id: string | null;
+  plan_name: string;
+  total_hours: number;
+  remaining_hours: number;
+  price: number;
+  payment_status: PaymentStatus;
+  paid: boolean;
+  paid_at: string | null;
+  confirmed_by: string | null;
+  created_at: string;
   student?: Profile | null;
 }
 

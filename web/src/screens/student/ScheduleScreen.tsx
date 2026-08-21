@@ -4,9 +4,11 @@ import {
   displayDate,
   displayTime,
   isBookingCancellable,
+  isPackageUsable,
   isSlotFull,
   isSlotGroup,
   isSlotPast,
+  packageCancelNeedsApproval,
   slotLocationDisplay,
   slotSpotsLabel,
   type Booking,
@@ -30,6 +32,7 @@ export function StudentScheduleScreen() {
   const store = useAppStore();
   const [selectedHours, setSelectedHours] = useState<number[]>([]);
   const [locationText, setLocationText] = useState("");
+  const [selectedPackageId, setSelectedPackageId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -51,12 +54,23 @@ export function StudentScheduleScreen() {
   function selectDay(d: Date) {
     store.setSelectedDate(d);
     setSelectedHours([]);
+    setSelectedPackageId(null);
     setMessage(null);
   }
 
   function toggleHour(hour: number) {
     setSelectedHours((prev) => (prev.includes(hour) ? prev.filter((h) => h !== hour) : [...prev, hour].sort((a, b) => a - b)));
   }
+
+  // Packages usable for the *current* selection — a package with 2 hours
+  // left can't cover a 3-hour selection, so it drops off the list as the
+  // student adds more hours rather than letting them submit and partially
+  // fail partway through the per-hour loop below.
+  const usablePackages = useMemo(
+    () => store.studentPackages.filter((p) => isPackageUsable(p, selectedHours.length)),
+    [store.studentPackages, selectedHours.length]
+  );
+  const selectedPackage = usablePackages.find((p) => p.id === selectedPackageId) ?? null;
 
   function slotClass(availability: HourAvailability, isSelected: boolean): string {
     if (isSelected) return "state-selected";
@@ -90,16 +104,19 @@ export function StudentScheduleScreen() {
     const trimmed = locationText.trim();
     if (!trimmed || selectedHours.length === 0) return;
     setIsSubmitting(true);
-    // One RPC call per selected hour — see file header for why.
+    // One RPC call per selected hour — see file header for why. Each call
+    // gets the same package id, so a package-funded multi-hour selection
+    // deducts one hour per call, cumulatively.
     let allOk = true;
     for (const hour of selectedHours) {
-      const ok = await store.bookLessonHours(selectedDay, hour, 1, trimmed);
+      const ok = await store.bookLessonHours(selectedDay, hour, 1, trimmed, selectedPackage?.id);
       if (!ok) allOk = false;
     }
     setIsSubmitting(false);
     if (allOk) {
       setSelectedHours([]);
       setLocationText("");
+      setSelectedPackageId(null);
       setMessage(`Requested ${selectedHours.length} session${selectedHours.length > 1 ? "s" : ""} — your coach will review it.`);
     }
   }
@@ -172,6 +189,27 @@ export function StudentScheduleScreen() {
         </div>
       )}
 
+      {selectedHours.length > 0 && usablePackages.length > 0 && (
+        <div className="field" style={{ marginTop: 14, maxWidth: 360 }}>
+          <label>Pay with</label>
+          <div className="row-wrap">
+            <button type="button" className={`btn ${selectedPackageId === null ? "btn-primary" : "btn-outline"}`} onClick={() => setSelectedPackageId(null)}>
+              Per session (${selectedHours.length * store.lessonHourlyRate})
+            </button>
+            {usablePackages.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className={`btn ${selectedPackageId === p.id ? "btn-primary" : "btn-outline"}`}
+                onClick={() => setSelectedPackageId(p.id)}
+              >
+                {p.plan_name} ({p.remaining_hours} hrs left)
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <button
         type="button"
         className="btn btn-primary"
@@ -183,7 +221,9 @@ export function StudentScheduleScreen() {
           ? "Select slots to continue"
           : isSubmitting
             ? "Submitting…"
-            : `Request ${selectedHours.length} session${selectedHours.length > 1 ? "s" : ""}`}
+            : selectedPackage
+              ? `Request ${selectedHours.length} session${selectedHours.length > 1 ? "s" : ""} — free (package)`
+              : `Request ${selectedHours.length} session${selectedHours.length > 1 ? "s" : ""}`}
       </button>
 
       {message && <p className="success-banner" style={{ marginTop: 16 }}>{message}</p>}
@@ -223,13 +263,22 @@ export function StudentScheduleScreen() {
                 <p className="text-muted">{b.slot ? displayDate(b.slot.date) : ""}</p>
                 {b.slot && slotLocationDisplay(b.slot) && <p className="text-muted">{slotLocationDisplay(b.slot)}</p>}
               </div>
-              <span className={`badge ${b.status === "pending" ? "badge-warning" : "badge-info"}`}>
-                {b.status === "pending" ? "Pending" : "Confirmed"}
-              </span>
+              <div className="stack-end">
+                <span className={`badge ${b.status === "pending" ? "badge-warning" : "badge-info"}`}>
+                  {b.status === "pending" ? "Pending" : "Confirmed"}
+                </span>
+                {b.package_id && <span className="badge badge-success">Package</span>}
+              </div>
             </div>
             {isBookingCancellable(b) ? (
-              <button type="button" className="btn btn-danger-outline" style={{ alignSelf: "flex-start" }} disabled={isSubmitting} onClick={() => onCancel(b)}>
-                {b.status === "pending" ? "Withdraw request" : "Cancel booking"}
+              <button
+                type="button"
+                className="btn btn-danger-outline"
+                style={{ alignSelf: "flex-start" }}
+                disabled={isSubmitting}
+                onClick={() => onCancel(b)}
+              >
+                {b.status === "pending" ? "Withdraw request" : packageCancelNeedsApproval(b) ? "Cancel (coach must confirm refund)" : "Cancel booking"}
               </button>
             ) : (
               <span className="badge badge-neutral" style={{ alignSelf: "flex-start" }}>

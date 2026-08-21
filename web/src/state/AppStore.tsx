@@ -12,9 +12,11 @@ import {
   type Court,
   type DateOnly,
   type HourAvailability,
+  type PackagePlan,
   type Profile,
   type Slot,
   type StringingJob,
+  type StudentPackage,
 } from "@bookmyclass/shared";
 import { supabase } from "../lib/supabaseClient";
 
@@ -40,6 +42,8 @@ interface AppStoreValue {
   notifications: AppNotification[];
   coachProfile: Profile | null;
   stringingJobs: StringingJob[];
+  packagePlans: PackagePlan[];
+  studentPackages: StudentPackage[];
 
   visibleMonth: Date;
   setVisibleMonth: (date: Date) => void;
@@ -58,7 +62,13 @@ interface AppStoreValue {
   markAllNotificationsRead: () => Promise<void>;
 
   book: (slot: Slot) => Promise<boolean>;
-  bookLessonHours: (date: DateOnly, startHour: number, numHours: number, locationText: string) => Promise<boolean>;
+  bookLessonHours: (
+    date: DateOnly,
+    startHour: number,
+    numHours: number,
+    locationText: string,
+    packageId?: string | null
+  ) => Promise<boolean>;
   cancelBooking: (booking: Booking) => Promise<boolean>;
   approveBooking: (booking: Booking) => Promise<boolean>;
   rejectBooking: (booking: Booking) => Promise<boolean>;
@@ -76,6 +86,15 @@ interface AppStoreValue {
   advanceStringingStatus: (job: StringingJob) => Promise<boolean>;
 
   updateProfile: (patch: Partial<Profile>) => Promise<boolean>;
+
+  createPackagePlan: (name: string, numHours: number, price: number) => Promise<boolean>;
+  deactivatePackagePlan: (plan: PackagePlan) => Promise<boolean>;
+  purchasePackage: (plan: PackagePlan) => Promise<boolean>;
+  markPackagePaymentAwaiting: (pkg: StudentPackage) => Promise<boolean>;
+  cancelPackagePurchase: (pkg: StudentPackage) => Promise<boolean>;
+  confirmPackagePaid: (pkg: StudentPackage) => Promise<boolean>;
+  approvePackageRefund: (booking: Booking) => Promise<boolean>;
+  rejectPackageRefund: (booking: Booking) => Promise<boolean>;
 
   hourAvailability: (date: DateOnly, hour: number) => HourAvailability;
 
@@ -105,6 +124,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [coachProfile, setCoachProfile] = useState<Profile | null>(null);
   const [stringingJobs, setStringingJobs] = useState<StringingJob[]>([]);
+  const [packagePlans, setPackagePlans] = useState<PackagePlan[]>([]);
+  const [studentPackages, setStudentPackages] = useState<StudentPackage[]>([]);
 
   const today = useMemo(() => {
     const d = new Date();
@@ -192,9 +213,33 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     setStringingJobs((data ?? []) as StringingJob[]);
   }, []);
 
+  const fetchPackagePlans = useCallback(async () => {
+    const { data, error } = await supabase.from("package_plans").select().order("num_hours");
+    if (error) return setErrorMessage(`Couldn't load package plans: ${error.message}`);
+    setPackagePlans((data ?? []) as PackagePlan[]);
+  }, []);
+
+  const fetchStudentPackages = useCallback(async () => {
+    // Same ambiguous-embed issue as fetchBookings() — qualify by FK name.
+    const { data, error } = await supabase
+      .from("student_packages")
+      .select("*, student:profiles!student_packages_student_id_fkey(*)")
+      .order("created_at", { ascending: false });
+    if (error) return setErrorMessage(`Couldn't load packages: ${error.message}`);
+    setStudentPackages((data ?? []) as StudentPackage[]);
+  }, []);
+
   const refreshAll = useCallback(async () => {
-    await Promise.all([fetchSlots(visibleMonth), fetchBookings(), fetchBlockedHours(visibleMonth), fetchNotifications(), fetchStringingJobs()]);
-  }, [fetchSlots, fetchBookings, fetchBlockedHours, fetchNotifications, fetchStringingJobs, visibleMonth]);
+    await Promise.all([
+      fetchSlots(visibleMonth),
+      fetchBookings(),
+      fetchBlockedHours(visibleMonth),
+      fetchNotifications(),
+      fetchStringingJobs(),
+      fetchPackagePlans(),
+      fetchStudentPackages(),
+    ]);
+  }, [fetchSlots, fetchBookings, fetchBlockedHours, fetchNotifications, fetchStringingJobs, fetchPackagePlans, fetchStudentPackages, visibleMonth]);
 
   const lastSignedInUserId = useRef<string | null>(null);
   const realtimeChannel = useRef<ReturnType<typeof supabase.channel> | null>(null);
@@ -208,6 +253,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     setNotifications([]);
     setCoachProfile(null);
     setStringingJobs([]);
+    setPackagePlans([]);
+    setStudentPackages([]);
     realtimeChannel.current?.unsubscribe();
     realtimeChannel.current = null;
   }, []);
@@ -224,6 +271,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         .on("postgres_changes", { event: "*", schema: "public", table: "slots" }, () => fetchSlots(visibleMonth))
         .on("postgres_changes", { event: "*", schema: "public", table: "blocked_hours" }, () => fetchBlockedHours(visibleMonth))
         .on("postgres_changes", { event: "*", schema: "public", table: "stringing_jobs" }, () => fetchStringingJobs())
+        .on("postgres_changes", { event: "*", schema: "public", table: "package_plans" }, () => fetchPackagePlans())
+        .on("postgres_changes", { event: "*", schema: "public", table: "student_packages" }, () => fetchStudentPackages())
         .on(
           "postgres_changes",
           { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
@@ -232,7 +281,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         .subscribe();
       realtimeChannel.current = channel;
     },
-    [fetchBookings, fetchSlots, fetchBlockedHours, fetchStringingJobs, fetchNotifications, visibleMonth]
+    [fetchBookings, fetchSlots, fetchBlockedHours, fetchStringingJobs, fetchPackagePlans, fetchStudentPackages, fetchNotifications, visibleMonth]
   );
 
   const onSignedIn = useCallback(
@@ -246,6 +295,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         fetchNotifications(),
         fetchCoachProfile(),
         fetchStringingJobs(),
+        fetchPackagePlans(),
+        fetchStudentPackages(),
       ]);
       subscribeRealtime(userId);
     },
@@ -258,6 +309,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       fetchNotifications,
       fetchCoachProfile,
       fetchStringingJobs,
+      fetchPackagePlans,
+      fetchStudentPackages,
       subscribeRealtime,
       visibleMonth,
     ]
@@ -340,21 +393,22 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   );
 
   const bookLessonHours = useCallback(
-    async (date: DateOnly, startHour: number, numHours: number, locationText: string) => {
+    async (date: DateOnly, startHour: number, numHours: number, locationText: string, packageId?: string | null) => {
       const { error } = await supabase.rpc("book_lesson_hours", {
         p_date: date,
         p_start_hour: startHour,
         p_num_hours: numHours,
         p_location_text: locationText,
+        p_package_id: packageId ?? null,
       });
       if (error) {
         setErrorMessage(`Couldn't book that time: ${error.message}`);
         return false;
       }
-      await Promise.all([fetchSlots(visibleMonth), fetchBookings()]);
+      await Promise.all([fetchSlots(visibleMonth), fetchBookings(), fetchStudentPackages()]);
       return true;
     },
-    [fetchSlots, fetchBookings, visibleMonth]
+    [fetchSlots, fetchBookings, fetchStudentPackages, visibleMonth]
   );
 
   const cancelBooking = useCallback(
@@ -364,10 +418,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         setErrorMessage(`Couldn't cancel that booking: ${error.message}`);
         return false;
       }
-      await Promise.all([fetchSlots(visibleMonth), fetchBookings()]);
+      await Promise.all([fetchSlots(visibleMonth), fetchBookings(), fetchStudentPackages()]);
       return true;
     },
-    [fetchSlots, fetchBookings, visibleMonth]
+    [fetchSlots, fetchBookings, fetchStudentPackages, visibleMonth]
   );
 
   const approveBooking = useCallback(
@@ -390,10 +444,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         setErrorMessage(`Couldn't decline that booking: ${error.message}`);
         return false;
       }
-      await Promise.all([fetchSlots(visibleMonth), fetchBookings()]);
+      await Promise.all([fetchSlots(visibleMonth), fetchBookings(), fetchStudentPackages()]);
       return true;
     },
-    [fetchSlots, fetchBookings, visibleMonth]
+    [fetchSlots, fetchBookings, fetchStudentPackages, visibleMonth]
   );
 
   const markBookingPaid = useCallback(
@@ -552,6 +606,111 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     [session, fetchProfile]
   );
 
+  const createPackagePlan = useCallback(
+    async (name: string, numHours: number, price: number) => {
+      if (!session?.user.id) return false;
+      const { error } = await supabase.from("package_plans").insert({ coach_id: session.user.id, name, num_hours: numHours, price });
+      if (error) {
+        setErrorMessage(`Couldn't create that package plan: ${error.message}`);
+        return false;
+      }
+      await fetchPackagePlans();
+      return true;
+    },
+    [session, fetchPackagePlans]
+  );
+
+  const deactivatePackagePlan = useCallback(
+    async (plan: PackagePlan) => {
+      const { error } = await supabase.from("package_plans").update({ active: false }).eq("id", plan.id);
+      if (error) {
+        setErrorMessage(`Couldn't deactivate that plan: ${error.message}`);
+        return false;
+      }
+      await fetchPackagePlans();
+      return true;
+    },
+    [fetchPackagePlans]
+  );
+
+  const purchasePackage = useCallback(
+    async (plan: PackagePlan) => {
+      const { error } = await supabase.rpc("purchase_package", { p_plan_id: plan.id });
+      if (error) {
+        setErrorMessage(`Couldn't purchase that package: ${error.message}`);
+        return false;
+      }
+      await fetchStudentPackages();
+      return true;
+    },
+    [fetchStudentPackages]
+  );
+
+  const markPackagePaymentAwaiting = useCallback(
+    async (pkg: StudentPackage) => {
+      const { error } = await supabase.rpc("mark_package_payment_awaiting", { p_package_id: pkg.id });
+      if (error) {
+        setErrorMessage(`Couldn't mark that as paid: ${error.message}`);
+        return false;
+      }
+      await fetchStudentPackages();
+      return true;
+    },
+    [fetchStudentPackages]
+  );
+
+  const cancelPackagePurchase = useCallback(
+    async (pkg: StudentPackage) => {
+      const { error } = await supabase.rpc("cancel_package_purchase", { p_package_id: pkg.id });
+      if (error) {
+        setErrorMessage(`Couldn't cancel that purchase: ${error.message}`);
+        return false;
+      }
+      await fetchStudentPackages();
+      return true;
+    },
+    [fetchStudentPackages]
+  );
+
+  const confirmPackagePaid = useCallback(
+    async (pkg: StudentPackage) => {
+      const { error } = await supabase.rpc("confirm_package_paid", { p_package_id: pkg.id });
+      if (error) {
+        setErrorMessage(`Couldn't confirm payment: ${error.message}`);
+        return false;
+      }
+      await fetchStudentPackages();
+      return true;
+    },
+    [fetchStudentPackages]
+  );
+
+  const approvePackageRefund = useCallback(
+    async (booking: Booking) => {
+      const { error } = await supabase.rpc("approve_package_refund", { p_booking_id: booking.id });
+      if (error) {
+        setErrorMessage(`Couldn't approve that refund: ${error.message}`);
+        return false;
+      }
+      await Promise.all([fetchBookings(), fetchStudentPackages()]);
+      return true;
+    },
+    [fetchBookings, fetchStudentPackages]
+  );
+
+  const rejectPackageRefund = useCallback(
+    async (booking: Booking) => {
+      const { error } = await supabase.rpc("reject_package_refund", { p_booking_id: booking.id });
+      if (error) {
+        setErrorMessage(`Couldn't reject that refund: ${error.message}`);
+        return false;
+      }
+      await fetchBookings();
+      return true;
+    },
+    [fetchBookings]
+  );
+
   const hourAvailability = useCallback(
     (date: DateOnly, hour: number) => computeHourAvailability(date, hour, bookings, blockedHours),
     [bookings, blockedHours]
@@ -571,6 +730,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     notifications,
     coachProfile,
     stringingJobs,
+    packagePlans,
+    studentPackages,
     visibleMonth,
     setVisibleMonth,
     selectedDate,
@@ -599,6 +760,14 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     cancelStringingPayment,
     advanceStringingStatus,
     updateProfile,
+    createPackagePlan,
+    deactivatePackagePlan,
+    purchasePackage,
+    markPackagePaymentAwaiting,
+    cancelPackagePurchase,
+    confirmPackagePaid,
+    approvePackageRefund,
+    rejectPackageRefund,
     hourAvailability,
     bookableHourRange: BOOKABLE_HOUR_RANGE,
     lessonHourlyRate: LESSON_HOURLY_RATE,
