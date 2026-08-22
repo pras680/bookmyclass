@@ -4,6 +4,7 @@ import {
   dateOnlyFromDate,
   hourAvailability as computeHourAvailability,
   nextStringingStatus,
+  weekRange,
   BOOKABLE_HOUR_RANGE,
   LESSON_HOURLY_RATE,
   type AppNotification,
@@ -50,13 +51,33 @@ interface AppStoreValue {
   selectedDate: Date;
   setSelectedDate: (date: Date) => void;
 
+  /// The Home dashboard's own week-scoped data — deliberately independent
+  /// of `visibleMonth` (see loadWeek), so browsing the Schedule tab to a
+  /// different month can't affect the dashboard's numbers, and a week that
+  /// spans two months is handled correctly.
+  weekStart: Date;
+  setWeekStart: (date: Date) => void;
+  weekSlots: Slot[];
+  weekBlockedHours: BlockedHour[];
+  isWeekLoading: boolean;
+  loadWeek: (start: Date) => Promise<void>;
+
   isSignedIn: boolean;
   isCoach: boolean;
+  /// True for a coach, or a student who's actually linked to one — drives
+  /// "you're not linked to a coach yet" empty states (see the invite-code
+  /// signup migration; a student's coach_id can be null if the backfill
+  /// somehow missed them, or in principle if an admin unlinks someone).
+  isLinkedToCoach: boolean;
   unreadNotificationCount: number;
 
-  signUp: (email: string, password: string, fullName: string, phone: string) => Promise<void>;
+  signUp: (email: string, password: string, fullName: string, phone: string, inviteCode: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
+  /// Pre-flight invite-code check for the sign-up form — returns the
+  /// coach's name to confirm ("You'll join Coach Mei") or null if invalid.
+  /// Doesn't touch authErrorMessage; the form owns that UX.
+  lookupInviteCode: (code: string) => Promise<{ coachId: string; coachName: string } | null>;
 
   refreshAll: () => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
@@ -135,17 +156,24 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [visibleMonth, setVisibleMonth] = useState<Date>(today);
   const [selectedDate, setSelectedDate] = useState<Date>(today);
 
+  const [weekStart, setWeekStart] = useState<Date>(today);
+  const [weekSlots, setWeekSlots] = useState<Slot[]>([]);
+  const [weekBlockedHours, setWeekBlockedHours] = useState<BlockedHour[]>([]);
+  const [isWeekLoading, setIsWeekLoading] = useState(false);
+
   const isSignedIn = session != null;
   const isCoach = profile?.role === "coach";
+  const isLinkedToCoach = isCoach || profile?.coach_id != null;
   const unreadNotificationCount = notifications.filter((n) => !n.read).length;
 
   const fetchProfile = useCallback(async (userId: string) => {
     const { data, error } = await supabase.from("profiles").select().eq("id", userId).single();
     if (error) {
       setErrorMessage(`Couldn't load profile: ${error.message}`);
-      return;
+      return null;
     }
     setProfile(data as Profile);
+    return data as Profile;
   }, []);
 
   const fetchCourts = useCallback(async () => {
@@ -154,25 +182,63 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     setCourts((data ?? []) as Court[]);
   }, []);
 
-  const fetchCoachProfile = useCallback(async () => {
-    // Fine to come back empty before any coach account exists yet — same
-    // as fetchCoachProfile() in AppStore.swift, so don't surface an error.
-    const { data } = await supabase.from("profiles").select().eq("role", "coach").limit(1).single();
-    if (data) setCoachProfile(data as Profile);
+  const fetchCoachProfile = useCallback(async (currentProfile: Profile) => {
+    // A coach's own "coach profile" is just themselves. A student's is
+    // whichever coach their profile.coach_id actually names — not an
+    // arbitrary `role='coach' limit 1` guess, which broke the instant a
+    // second coach existed. Null coach_id (not yet linked) -> no coach
+    // profile to show, not an error.
+    if (currentProfile.role === "coach") {
+      setCoachProfile(currentProfile);
+      return;
+    }
+    if (!currentProfile.coach_id) {
+      setCoachProfile(null);
+      return;
+    }
+    const { data } = await supabase.from("profiles").select().eq("id", currentProfile.coach_id).single();
+    setCoachProfile((data as Profile) ?? null);
   }, []);
 
-  const fetchSlots = useCallback(async (month: Date) => {
-    const { start, end } = monthRange(month);
+  // Pure query helpers — return data, never call setState. Both the
+  // month-scoped fetchers below AND the dashboard's loadWeek build on
+  // these, so the dashboard's data can never be clobbered by (or clobber)
+  // whatever month the Schedule tab's visibleMonth happens to be on.
+  const querySlotsInRange = useCallback(async (start: Date, endExclusive: Date): Promise<Slot[]> => {
     const { data, error } = await supabase
       .from("slots")
       .select("*, court:courts(*)")
       .gte("date", dateOnlyFromDate(start))
-      .lt("date", dateOnlyFromDate(end))
+      .lt("date", dateOnlyFromDate(endExclusive))
       .order("date")
       .order("start_time");
-    if (error) return setErrorMessage(`Couldn't load slots: ${error.message}`);
-    setSlots((data ?? []) as Slot[]);
+    if (error) {
+      setErrorMessage(`Couldn't load slots: ${error.message}`);
+      return [];
+    }
+    return (data ?? []) as Slot[];
   }, []);
+
+  const queryBlockedHoursInRange = useCallback(async (start: Date, endExclusive: Date): Promise<BlockedHour[]> => {
+    const { data, error } = await supabase
+      .from("blocked_hours")
+      .select()
+      .gte("date", dateOnlyFromDate(start))
+      .lt("date", dateOnlyFromDate(endExclusive));
+    if (error) {
+      setErrorMessage(`Couldn't load blocked hours: ${error.message}`);
+      return [];
+    }
+    return (data ?? []) as BlockedHour[];
+  }, []);
+
+  const fetchSlots = useCallback(
+    async (month: Date) => {
+      const { start, end } = monthRange(month);
+      setSlots(await querySlotsInRange(start, end));
+    },
+    [querySlotsInRange]
+  );
 
   const fetchBookings = useCallback(async () => {
     // `bookings` has two FKs to `profiles` (student_id, confirmed_by), so
@@ -186,16 +252,28 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     setBookings((data ?? []) as Booking[]);
   }, []);
 
-  const fetchBlockedHours = useCallback(async (month: Date) => {
-    const { start, end } = monthRange(month);
-    const { data, error } = await supabase
-      .from("blocked_hours")
-      .select()
-      .gte("date", dateOnlyFromDate(start))
-      .lt("date", dateOnlyFromDate(end));
-    if (error) return setErrorMessage(`Couldn't load blocked hours: ${error.message}`);
-    setBlockedHours((data ?? []) as BlockedHour[]);
-  }, []);
+  const fetchBlockedHours = useCallback(
+    async (month: Date) => {
+      const { start, end } = monthRange(month);
+      setBlockedHours(await queryBlockedHoursInRange(start, end));
+    },
+    [queryBlockedHoursInRange]
+  );
+
+  const loadWeek = useCallback(
+    async (start: Date) => {
+      setIsWeekLoading(true);
+      const { start: rangeStart, endExclusive } = weekRange(start);
+      const [weekSlotsResult, weekBlockedResult] = await Promise.all([
+        querySlotsInRange(rangeStart, endExclusive),
+        queryBlockedHoursInRange(rangeStart, endExclusive),
+      ]);
+      setWeekSlots(weekSlotsResult);
+      setWeekBlockedHours(weekBlockedResult);
+      setIsWeekLoading(false);
+    },
+    [querySlotsInRange, queryBlockedHoursInRange]
+  );
 
   const fetchNotifications = useCallback(async () => {
     const { data, error } = await supabase.from("notifications").select().order("created_at", { ascending: false });
@@ -238,8 +316,20 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       fetchStringingJobs(),
       fetchPackagePlans(),
       fetchStudentPackages(),
+      loadWeek(weekStart),
     ]);
-  }, [fetchSlots, fetchBookings, fetchBlockedHours, fetchNotifications, fetchStringingJobs, fetchPackagePlans, fetchStudentPackages, visibleMonth]);
+  }, [
+    fetchSlots,
+    fetchBookings,
+    fetchBlockedHours,
+    fetchNotifications,
+    fetchStringingJobs,
+    fetchPackagePlans,
+    fetchStudentPackages,
+    loadWeek,
+    visibleMonth,
+    weekStart,
+  ]);
 
   const lastSignedInUserId = useRef<string | null>(null);
   const realtimeChannel = useRef<ReturnType<typeof supabase.channel> | null>(null);
@@ -255,6 +345,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     setStringingJobs([]);
     setPackagePlans([]);
     setStudentPackages([]);
+    setWeekSlots([]);
+    setWeekBlockedHours([]);
     realtimeChannel.current?.unsubscribe();
     realtimeChannel.current = null;
   }, []);
@@ -268,8 +360,14 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           fetchBookings();
           fetchSlots(visibleMonth);
         })
-        .on("postgres_changes", { event: "*", schema: "public", table: "slots" }, () => fetchSlots(visibleMonth))
-        .on("postgres_changes", { event: "*", schema: "public", table: "blocked_hours" }, () => fetchBlockedHours(visibleMonth))
+        .on("postgres_changes", { event: "*", schema: "public", table: "slots" }, () => {
+          fetchSlots(visibleMonth);
+          loadWeek(weekStart);
+        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "blocked_hours" }, () => {
+          fetchBlockedHours(visibleMonth);
+          loadWeek(weekStart);
+        })
         .on("postgres_changes", { event: "*", schema: "public", table: "stringing_jobs" }, () => fetchStringingJobs())
         .on("postgres_changes", { event: "*", schema: "public", table: "package_plans" }, () => fetchPackagePlans())
         .on("postgres_changes", { event: "*", schema: "public", table: "student_packages" }, () => fetchStudentPackages())
@@ -281,22 +379,36 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         .subscribe();
       realtimeChannel.current = channel;
     },
-    [fetchBookings, fetchSlots, fetchBlockedHours, fetchStringingJobs, fetchPackagePlans, fetchStudentPackages, fetchNotifications, visibleMonth]
+    [
+      fetchBookings,
+      fetchSlots,
+      fetchBlockedHours,
+      fetchStringingJobs,
+      fetchPackagePlans,
+      fetchStudentPackages,
+      fetchNotifications,
+      loadWeek,
+      visibleMonth,
+      weekStart,
+    ]
   );
 
   const onSignedIn = useCallback(
     async (userId: string) => {
-      await fetchProfile(userId);
+      // fetchCoachProfile needs the just-fetched profile's coach_id, so it
+      // can't run in the same parallel batch as fetchProfile like the rest.
+      const fetchedProfile = await fetchProfile(userId);
       await Promise.all([
         fetchCourts(),
         fetchSlots(visibleMonth),
         fetchBookings(),
         fetchBlockedHours(visibleMonth),
         fetchNotifications(),
-        fetchCoachProfile(),
+        fetchedProfile ? fetchCoachProfile(fetchedProfile) : Promise.resolve(),
         fetchStringingJobs(),
         fetchPackagePlans(),
         fetchStudentPackages(),
+        loadWeek(weekStart),
       ]);
       subscribeRealtime(userId);
     },
@@ -311,8 +423,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       fetchStringingJobs,
       fetchPackagePlans,
       fetchStudentPackages,
+      loadWeek,
       subscribeRealtime,
       visibleMonth,
+      weekStart,
     ]
   );
 
@@ -347,16 +461,33 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const signUp = useCallback(async (email: string, password: string, fullName: string, phone: string) => {
+  const signUp = useCallback(async (email: string, password: string, fullName: string, phone: string, inviteCode: string) => {
     setIsAuthBusy(true);
     setAuthErrorMessage(null);
     const { error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { role: "student", full_name: fullName, phone } },
+      options: { data: { role: "student", full_name: fullName, phone, invite_code: inviteCode.trim().toUpperCase() } },
     });
-    if (error) setAuthErrorMessage(error.message);
+    if (error) {
+      // The signup trigger raises INVALID_INVITE_CODE on a bad/missing
+      // code, but GoTrue can wrap that as a generic 500 rather than
+      // passing the message through (varies by version/environment) — the
+      // sign-up form should already have caught this via lookupInviteCode
+      // before ever calling signUp, so this is a fallback message only.
+      setAuthErrorMessage(
+        error.message.includes("INVALID_INVITE_CODE") || error.message.includes("Database error saving new user")
+          ? "We couldn't verify that invite code — check it with your coach and try again."
+          : error.message
+      );
+    }
     setIsAuthBusy(false);
+  }, []);
+
+  const lookupInviteCode = useCallback(async (code: string) => {
+    const { data, error } = await supabase.rpc("lookup_invite_code", { p_code: code });
+    if (error || !data || data.length === 0) return null;
+    return { coachId: data[0].coach_id, coachName: data[0].coach_name };
   }, []);
 
   const signIn = useCallback(async (email: string, password: string) => {
@@ -736,12 +867,20 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     setVisibleMonth,
     selectedDate,
     setSelectedDate,
+    weekStart,
+    setWeekStart,
+    weekSlots,
+    weekBlockedHours,
+    isWeekLoading,
+    loadWeek,
     isSignedIn,
     isCoach,
+    isLinkedToCoach,
     unreadNotificationCount,
     signUp,
     signIn,
     signOut,
+    lookupInviteCode,
     refreshAll,
     markAllNotificationsRead,
     book,

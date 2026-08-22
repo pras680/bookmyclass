@@ -16,6 +16,7 @@ import {
   type Slot,
 } from "@bookmyclass/shared";
 import { useAppStore } from "../../state/AppStore";
+import { NotLinkedToCoachCard } from "../../components/NotLinkedToCoachCard";
 
 /// Web counterpart to the student half of the Schedule tab in
 /// claude-design/project/BookMyClass App.dc.html. Two deviations from the
@@ -141,6 +142,15 @@ export function StudentScheduleScreen() {
     setIsSubmitting(true);
     await store.cancelBooking(booking);
     setIsSubmitting(false);
+  }
+
+  if (!store.isLinkedToCoach) {
+    return (
+      <>
+        <h1 style={{ fontSize: 28 }}>Book a session</h1>
+        <NotLinkedToCoachCard />
+      </>
+    );
   }
 
   return (

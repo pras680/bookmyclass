@@ -13,12 +13,12 @@
 // so the coach still confirms manually after checking their bank app (see
 // business.ts's payment-status helpers).
 
-/// The coach's real PayNow-registered mobile number, in E.164 format.
-///
-/// PLACEHOLDER — same placeholder as PayNowConfig.swift. Must be replaced
-/// with the coach's real PayNow-linked mobile number before this is used
-/// with real students; a wrong number here silently routes real payments to
-/// the wrong bank account, and there's no in-app way to catch that mistake.
+/// @deprecated Documentation of the E.164 format only — DO NOT use as a
+/// runtime fallback. Each coach now has their own real number
+/// (`profiles.paynow_mobile_number`, see the multi-coach migrations); a
+/// wrong/placeholder number here would silently misroute real money.
+/// Every call site must pass a specific coach's own number, and render an
+/// empty/"not set up" state when it's null — never fall back to this.
 export const PAYNOW_PAYEE_MOBILE_NUMBER = "+6500000000";
 
 function tlv(id: string, value: string): string {

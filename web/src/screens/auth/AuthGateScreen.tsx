@@ -2,12 +2,13 @@ import { useState, type FormEvent } from "react";
 import { useAppStore } from "../../state/AppStore";
 
 /// Web counterpart to the login screen in
-/// claude-design/project/BookMyClass App.dc.html. The Coach/Student toggle
-/// only matters for sign-up — this app is still single-coach on the
-/// backend (see the profile-fields migration's comment), so selecting
-/// "Coach" + sign-up shows guidance instead of actually creating a second
-/// coach account. The "Invite code" field on student sign-up is
-/// display-only for the same reason — nothing validates it yet.
+/// claude-design/project/BookMyClass App.dc.html. Multi-coach is real now:
+/// a student's invite code is validated (pre-flight via lookupInviteCode,
+/// and enforced server-side by the signup trigger either way) and
+/// determines which coach they're linked to — see the multi-coach
+/// migrations. Coach accounts still aren't self-serve through this UI
+/// (provisioned by an admin instead); that's a separate, pre-existing
+/// product decision, not a multi-coach limitation.
 export function AuthGateScreen() {
   const { authErrorMessage } = useAppStore();
   const [mode, setMode] = useState<"signIn" | "signUp">("signIn");
@@ -133,16 +134,29 @@ function SignInForm() {
 }
 
 function SignUpForm() {
-  const { isAuthBusy, signUp } = useAppStore();
+  const { isAuthBusy, signUp, lookupInviteCode } = useAppStore();
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [inviteCode, setInviteCode] = useState("");
+  const [codeCheck, setCodeCheck] = useState<{ status: "idle" | "checking" | "valid" | "invalid"; coachName?: string }>({ status: "idle" });
+
+  async function onInviteCodeBlur() {
+    const trimmed = inviteCode.trim();
+    if (!trimmed) {
+      setCodeCheck({ status: "idle" });
+      return;
+    }
+    setCodeCheck({ status: "checking" });
+    const result = await lookupInviteCode(trimmed);
+    setCodeCheck(result ? { status: "valid", coachName: result.coachName } : { status: "invalid" });
+  }
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
-    void signUp(email, password, fullName, phone);
+    if (codeCheck.status !== "valid") return;
+    void signUp(email, password, fullName, phone, inviteCode);
   }
 
   return (
@@ -172,16 +186,38 @@ function SignUpForm() {
       </div>
       <div className="field" style={{ marginTop: 14 }}>
         <label>Invite code</label>
-        <input className="input" placeholder="e.g. COACH-7F3K" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} />
-        <p className="text-faint" style={{ fontSize: 12.5, marginTop: 6 }}>
-          Get this from your coach — shown on their Profile tab.
-        </p>
+        <input
+          className="input"
+          placeholder="e.g. COACH-7F3K"
+          value={inviteCode}
+          onChange={(e) => {
+            setInviteCode(e.target.value);
+            setCodeCheck({ status: "idle" });
+          }}
+          onBlur={onInviteCodeBlur}
+        />
+        {codeCheck.status === "checking" && (
+          <p className="text-faint" style={{ fontSize: 12.5, marginTop: 6 }}>
+            Checking…
+          </p>
+        )}
+        {codeCheck.status === "valid" && (
+          <p style={{ fontSize: 12.5, marginTop: 6, color: "var(--color-success)" }}>You'll join {codeCheck.coachName}.</p>
+        )}
+        {codeCheck.status === "invalid" && (
+          <p style={{ fontSize: 12.5, marginTop: 6, color: "var(--color-danger)" }}>That code isn't valid — check it with your coach.</p>
+        )}
+        {codeCheck.status === "idle" && (
+          <p className="text-faint" style={{ fontSize: 12.5, marginTop: 6 }}>
+            Get this from your coach — shown on their Profile tab.
+          </p>
+        )}
       </div>
       <button
         className="btn btn-primary btn-block"
         style={{ marginTop: 22, padding: 13, fontSize: 15 }}
         type="submit"
-        disabled={isAuthBusy || !fullName || !email || password.length < 6}
+        disabled={isAuthBusy || !fullName || !email || password.length < 6 || codeCheck.status !== "valid"}
       >
         {isAuthBusy ? "Creating account…" : "Create account"}
       </button>
@@ -196,8 +232,7 @@ function CoachSignupNotice() {
   return (
     <div style={{ marginTop: 18 }} className="text-muted">
       <p style={{ fontSize: 13.5 }}>
-        Coach accounts aren't self-serve in this app yet — it's built around a single coach. Ask whoever runs your coaching
-        business to set up your account.
+        Coach accounts aren't self-serve in this app — ask whoever administers it to set your account's role to "coach".
       </p>
     </div>
   );

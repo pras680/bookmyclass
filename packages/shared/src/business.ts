@@ -4,7 +4,19 @@
 // State/AppStore.swift — keep the two in sync when either changes; these
 // mirror (not replace) the server-side checks in supabase/migrations,
 // which remain the actual source of truth/enforcement.
-import type { Booking, BlockedHour, DateOnly, HourAvailability, Slot, StringingJob, StringingStatus, StudentPackage, TimeString } from "./types.js";
+import type {
+  Booking,
+  BlockedHour,
+  DateOnly,
+  HourAvailability,
+  PaymentStatus,
+  Slot,
+  StringingJob,
+  StringingStatus,
+  StudentPackage,
+  TimeString,
+  WeekUtilization,
+} from "./types.js";
 
 /// Bookable window for private lessons; matches book_lesson_hours' own check.
 export const BOOKABLE_HOUR_RANGE = { start: 8, end: 22 } as const;
@@ -136,18 +148,18 @@ export function canCancelPayment(booking: Pick<Booking, "status" | "payment_stat
   );
 }
 
-/// Open/booked/blocked/past for one hour on one day — the single source
-/// of truth both Book (student) and Schedule (coach) render from. Mirrors
-/// AppStore.hourAvailability(date:hour:) in the iOS app.
-export function hourAvailability(
+/// Booked/blocked/open for one hour on one day — no "past" check (see
+/// hourAvailability, which adds that on top). Split out so the coach
+/// dashboard's weekly utilization can tally already-elapsed hours in the
+/// current week as booked/blocked/open instead of every one of them
+/// reporting "past" and never getting counted.
+export function hourOccupancy(
   date: DateOnly,
   hour: number,
   bookings: Pick<Booking, "status" | "slot">[],
-  blockedHours: Pick<BlockedHour, "date" | "start_hour">[]
-): HourAvailability {
-  const candidateStart = new Date(asLocalDate(date).getTime() + hour * 3600 * 1000);
-  if (candidateStart < new Date()) return "past";
-
+  blockedHours: Pick<BlockedHour, "date" | "start_hour">[],
+  options?: { clinicSlots?: Pick<Slot, "date" | "start_time" | "end_time" | "type">[] }
+): "booked" | "blocked" | "open" {
   // A pending request already reserved this hour server-side
   // (book_lesson_hours increments booked_count immediately), so it must
   // show as unavailable here too.
@@ -167,8 +179,34 @@ export function hourAvailability(
   });
   if (bookedHere) return "booked";
 
+  // Opt-in: a scheduled clinic occupies the coach's hours too, whether or
+  // not anyone booked it — only used by computeWeekUtilization, since the
+  // student/coach Schedule grids' lesson-booking semantics must keep
+  // matching the server's lesson-only conflict check exactly.
+  const clinicHere = options?.clinicSlots?.some((slot) => {
+    if (slot.type !== "clinic" || slot.date !== date) return false;
+    const slotStartHour = Math.floor(secondsSinceMidnight(slot.start_time) / 3600);
+    const slotEndHour = Math.floor(secondsSinceMidnight(slot.end_time) / 3600);
+    return hour >= slotStartHour && hour < slotEndHour;
+  });
+  if (clinicHere) return "booked";
+
   if (blockedHours.some((b) => b.date === date && b.start_hour === hour)) return "blocked";
   return "open";
+}
+
+/// Open/booked/blocked/past for one hour on one day — the single source
+/// of truth both Book (student) and Schedule (coach) render from. Mirrors
+/// AppStore.hourAvailability(date:hour:) in the iOS app.
+export function hourAvailability(
+  date: DateOnly,
+  hour: number,
+  bookings: Pick<Booking, "status" | "slot">[],
+  blockedHours: Pick<BlockedHour, "date" | "start_hour">[]
+): HourAvailability {
+  const candidateStart = new Date(asLocalDate(date).getTime() + hour * 3600 * 1000);
+  if (candidateStart < new Date()) return "past";
+  return hourOccupancy(date, hour, bookings, blockedHours);
 }
 
 // ── Stringing payments (mirrors the booking payment helpers above — same
@@ -213,4 +251,152 @@ export function canCancelPackagePurchase(pkg: Pick<StudentPackage, "payment_stat
 /// show the right confirmation copy before the student commits to it.
 export function packageCancelNeedsApproval(booking: Pick<Booking, "status" | "package_id">): boolean {
   return booking.package_id != null && booking.status === "confirmed";
+}
+
+// ── Week utilities (Home dashboard) — Sunday-start, local-calendar, same
+// convention as dateOnlyFromDate/asLocalDate elsewhere in this file. No
+// week-range utility existed anywhere in the codebase before this. ──────────
+
+/// Local midnight of the Sunday on/before `date`.
+export function startOfWeek(date: Date): Date {
+  const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  start.setDate(start.getDate() - start.getDay());
+  return start;
+}
+
+/// Local midnight of the following Sunday — an exclusive upper bound, so a
+/// week is `[start, endExclusive)`.
+export function endOfWeekExclusive(date: Date): Date {
+  const end = startOfWeek(date);
+  end.setDate(end.getDate() + 7);
+  return end;
+}
+
+export function weekRange(date: Date): { start: Date; endExclusive: Date } {
+  return { start: startOfWeek(date), endExclusive: endOfWeekExclusive(date) };
+}
+
+/// The 7 local-midnight Dates of the week containing `date`, Sunday first.
+/// Correct by construction across a month boundary (e.g. Aug 30 – Sep 5) —
+/// each is a real `Date`, not string/month arithmetic.
+export function weekDays(date: Date): Date[] {
+  const start = startOfWeek(date);
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    return d;
+  });
+}
+
+export function isWithinRange(timestamp: string | null, start: Date, endExclusive: Date): boolean {
+  if (!timestamp) return false;
+  const t = new Date(timestamp).getTime();
+  return t >= start.getTime() && t < endExclusive.getTime();
+}
+
+// ── Home dashboard aggregations ─────────────────────────────────────────
+
+/// Sunday–Saturday utilization: bookedHours / (totalBookableHours -
+/// blockedHours). `utilizationPercent` is `null` (not `NaN`) when the
+/// whole week's bookable time was blocked out. Lessons *and* clinics both
+/// count as occupied (pass `clinicSlots` — hourAvailability/hourOccupancy's
+/// normal lesson-only semantics stay untouched for the Schedule screens).
+export function computeWeekUtilization(args: {
+  weekStart: Date;
+  bookings: Pick<Booking, "status" | "slot">[];
+  clinicSlots: Pick<Slot, "date" | "start_time" | "end_time" | "type">[];
+  blockedHours: Pick<BlockedHour, "date" | "start_hour">[];
+  hourRange?: { start: number; end: number };
+}): WeekUtilization {
+  const { start, end } = args.hourRange ?? BOOKABLE_HOUR_RANGE;
+  const days = weekDays(args.weekStart).map(dateOnlyFromDate);
+
+  let bookedHours = 0;
+  let blockedHours = 0;
+  let openHours = 0;
+
+  for (const day of days) {
+    for (let hour = start; hour < end; hour++) {
+      const occupancy = hourOccupancy(day, hour, args.bookings, args.blockedHours, { clinicSlots: args.clinicSlots });
+      if (occupancy === "booked") bookedHours++;
+      else if (occupancy === "blocked") blockedHours++;
+      else openHours++;
+    }
+  }
+
+  const totalBookableHours = days.length * (end - start);
+  const denominator = totalBookableHours - blockedHours;
+  const utilizationPercent = denominator > 0 ? Math.round((bookedHours / denominator) * 100) : null;
+
+  return { totalBookableHours, blockedHours, bookedHours, openHours, utilizationPercent };
+}
+
+/// Real cash collected in a date range — one function reused for
+/// bookings/stringing jobs/package purchases, all of which share the same
+/// price/payment_status/paid_at shape. Package-funded $0 bookings are
+/// excluded automatically: _create_lesson_booking never sets paid_at on
+/// them, so they never match the range filter regardless of price.
+export function sumPaidInRange(
+  rows: { price: number; payment_status: PaymentStatus; paid_at: string | null }[],
+  start: Date,
+  endExclusive: Date
+): number {
+  return rows
+    .filter((r) => r.payment_status === "paid" && isWithinRange(r.paid_at, start, endExclusive))
+    .reduce((sum, r) => sum + r.price, 0);
+}
+
+/// Count of bookings actually *cancelled* during this range (via
+/// cancelled_at, set by cancel_booking/reject_booking) — not bookings
+/// whose *session* happened to be scheduled in this range. Pre-migration
+/// cancellations have cancelled_at = null and are correctly excluded.
+export function countCancelledInRange(bookings: Pick<Booking, "cancelled_at">[], start: Date, endExclusive: Date): number {
+  return bookings.filter((b) => isWithinRange(b.cancelled_at, start, endExclusive)).length;
+}
+
+/// Sort key shared by pastBookings/upcomingBookings — same
+/// "${date}${start_time}" string-concatenation convention used elsewhere
+/// in the app, which sorts correctly since both are fixed-width formats.
+function bookingSortKey(booking: Pick<Booking, "slot">): string {
+  return `${booking.slot?.date ?? ""}${booking.slot?.start_time ?? ""}`;
+}
+
+/// The student's most recent sessions that have actually happened (see
+/// isSessionOver — status confirmed/completed AND the slot's end time has
+/// passed), most recent first. Used by the student Home dashboard's
+/// "recent sessions" / "past 3 bookings".
+export function pastBookings(bookings: Booking[], limit: number): Booking[] {
+  return bookings
+    .filter((b) => isSessionOver(b))
+    .sort((a, b) => bookingSortKey(b).localeCompare(bookingSortKey(a)))
+    .slice(0, limit);
+}
+
+/// The student's upcoming (not yet happened) pending/confirmed bookings,
+/// soonest first — extracted from StudentScheduleScreen so the dashboard
+/// and the Schedule tab share one definition instead of two.
+export function upcomingBookings(bookings: Booking[], limit?: number): Booking[] {
+  const sorted = bookings
+    .filter((b) => (b.status === "pending" || b.status === "confirmed") && !isSlotPast(b.slot ?? { date: "", start_time: "" }))
+    .sort((a, b) => bookingSortKey(a).localeCompare(bookingSortKey(b)));
+  return limit != null ? sorted.slice(0, limit) : sorted;
+}
+
+/// Total usable package hours across every *paid* package a student owns
+/// (unpaid/awaiting/cancelled packages shouldn't count toward a balance
+/// they haven't actually secured yet).
+export function remainingPackageHours(pkgs: Pick<StudentPackage, "payment_status" | "remaining_hours">[]): number {
+  return pkgs.filter((p) => p.payment_status === "paid").reduce((sum, p) => sum + p.remaining_hours, 0);
+}
+
+/// Normalizes a coach-entered PayNow mobile number to E.164
+/// ("+65XXXXXXXX"). Returns null (reject at save time, never silently
+/// fall back) if it doesn't look like a valid Singapore mobile number —
+/// a wrong number here would silently misroute real money once students
+/// start scanning it.
+export function normalizePayNowMobileNumber(input: string): string | null {
+  const digits = input.replace(/[\s-]/g, "");
+  if (/^\+65[689]\d{7}$/.test(digits)) return digits;
+  if (/^[689]\d{7}$/.test(digits)) return `+65${digits}`;
+  return null;
 }

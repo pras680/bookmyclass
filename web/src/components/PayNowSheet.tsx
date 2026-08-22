@@ -9,11 +9,16 @@ import { PayNowQR } from "./PayNowQR";
 export function PayNowSheet({
   amount,
   coachName,
+  mobileNumber,
   onClose,
   onConfirmPaid,
 }: {
   amount: number;
   coachName: string;
+  /// The coach's own PayNow number — null if they haven't set one up yet
+  /// (Profile tab), in which case the student can still self-report via
+  /// "I've paid", they just can't scan a real QR here.
+  mobileNumber: string | null;
   onClose: () => void;
   onConfirmPaid: () => void;
 }) {
@@ -26,10 +31,10 @@ export function PayNowSheet({
         </p>
         <p style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: 32, margin: "14px 0 4px" }}>${amount}</p>
         <p className="text-faint" style={{ marginBottom: 16 }}>
-          Scan with your banking app · PayNow
+          {mobileNumber ? "Scan with your banking app · PayNow" : "Your coach hasn't added a PayNow number yet"}
         </p>
         <div style={{ display: "flex", justifyContent: "center" }}>
-          <PayNowQR size={200} />
+          <PayNowQR size={200} mobileNumber={mobileNumber} />
         </div>
         <button type="button" className="btn btn-primary btn-block" style={{ marginTop: 18, padding: 12 }} onClick={onConfirmPaid}>
           I've paid — notify coach

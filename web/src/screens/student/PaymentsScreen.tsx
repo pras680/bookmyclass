@@ -14,6 +14,7 @@ import {
 } from "@bookmyclass/shared";
 import { useAppStore } from "../../state/AppStore";
 import { PayNowSheet } from "../../components/PayNowSheet";
+import { NotLinkedToCoachCard } from "../../components/NotLinkedToCoachCard";
 
 /// Web counterpart to the student half of the Payments tab in
 /// claude-design/project/BookMyClass App.dc.html, plus the package-hours
@@ -53,6 +54,15 @@ export function StudentPaymentsScreen() {
   }
   function subLine(b: Booking) {
     return `${b.slot ? displayDate(b.slot.date) : ""} · with ${coachProfile?.full_name ?? "your coach"}`;
+  }
+
+  if (!store.isLinkedToCoach) {
+    return (
+      <>
+        <h1 style={{ fontSize: 28 }}>Payments</h1>
+        <NotLinkedToCoachCard />
+      </>
+    );
   }
 
   return (
@@ -164,6 +174,7 @@ export function StudentPaymentsScreen() {
         <PayNowSheet
           amount={payTarget.price}
           coachName={coachProfile?.full_name ?? "your coach"}
+          mobileNumber={coachProfile?.paynow_mobile_number ?? null}
           onClose={() => setPayTarget(null)}
           onConfirmPaid={() => {
             const target = payTarget;
@@ -177,6 +188,7 @@ export function StudentPaymentsScreen() {
         <PayNowSheet
           amount={packagePayTarget.price}
           coachName={coachProfile?.full_name ?? "your coach"}
+          mobileNumber={coachProfile?.paynow_mobile_number ?? null}
           onClose={() => setPackagePayTarget(null)}
           onConfirmPaid={() => {
             const target = packagePayTarget;

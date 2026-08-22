@@ -14,7 +14,7 @@ import { PayNowQR } from "../../components/PayNowQR";
 /// packages/shared.
 export function CoachPaymentsScreen() {
   const store = useAppStore();
-  const { bookings, markBookingPaid } = store;
+  const { bookings, markBookingPaid, profile } = store;
   const [studentFilter, setStudentFilter] = useState<string>("all");
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -154,8 +154,12 @@ export function CoachPaymentsScreen() {
 
       <div className="card" style={{ marginTop: 26, alignItems: "center", textAlign: "center" }}>
         <p className="card-title">Your PayNow QR</p>
-        <PayNowQR size={140} />
-        <p className="text-faint">Shown to students at checkout — amount isn't encoded, students enter it themselves.</p>
+        <PayNowQR size={140} mobileNumber={profile?.paynow_mobile_number ?? null} />
+        <p className="text-faint">
+          {profile?.paynow_mobile_number
+            ? "Shown to students at checkout — amount isn't encoded, students enter it themselves."
+            : "Add your PayNow number on the Profile tab to show a QR to students."}
+        </p>
       </div>
     </>
   );

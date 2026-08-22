@@ -10,6 +10,7 @@ import {
   type StringingJob,
 } from "@bookmyclass/shared";
 import { useAppStore } from "../state/AppStore";
+import { NotLinkedToCoachCard } from "../components/NotLinkedToCoachCard";
 
 type Filter = "all" | "pending" | "completed" | "unpaid" | "paid";
 const filterDefs: { key: Filter; label: string }[] = [
@@ -69,6 +70,15 @@ export function StringingScreen() {
     setBusyId(job.id);
     await store.cancelStringingPayment(job);
     setBusyId(null);
+  }
+
+  if (!store.isCoach && !store.isLinkedToCoach) {
+    return (
+      <>
+        <h1 style={{ fontSize: 28 }}>Stringing</h1>
+        <NotLinkedToCoachCard />
+      </>
+    );
   }
 
   return (

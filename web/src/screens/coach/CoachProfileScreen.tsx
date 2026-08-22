@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import { normalizePayNowMobileNumber } from "@bookmyclass/shared";
 import { useAppStore } from "../../state/AppStore";
 
 /// Web counterpart to the coach half of the Profile tab in
 /// claude-design/project/BookMyClass App.dc.html, including the invite
-/// code box — display-only for now (see the profile-fields migration's
-/// comment on why this app doesn't yet enforce real multi-coach linking).
+/// code box — real now (see the multi-coach migrations): a student's
+/// signup is rejected unless it names this exact code, which is how
+/// they're linked to this coach specifically.
 export function CoachProfileScreen() {
   const { profile, updateProfile } = useAppStore();
   const [phone, setPhone] = useState("");
@@ -13,6 +15,8 @@ export function CoachProfileScreen() {
   const [bio, setBio] = useState("");
   const [certsText, setCertsText] = useState("");
   const [locationsText, setLocationsText] = useState("");
+  const [paynowNumber, setPaynowNumber] = useState("");
+  const [paynowError, setPaynowError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [copyLabel, setCopyLabel] = useState("Copy");
@@ -25,6 +29,7 @@ export function CoachProfileScreen() {
     setBio(profile.bio ?? "");
     setCertsText(profile.certifications.join(", "));
     setLocationsText(profile.preferred_locations.join(", "));
+    setPaynowNumber(profile.paynow_mobile_number ?? "");
   }, [profile]);
 
   if (!profile) return null;
@@ -44,6 +49,16 @@ export function CoachProfileScreen() {
   }
 
   async function onSave() {
+    setPaynowError(null);
+    let normalizedPaynow: string | null = null;
+    if (paynowNumber.trim()) {
+      normalizedPaynow = normalizePayNowMobileNumber(paynowNumber);
+      if (!normalizedPaynow) {
+        setPaynowError("Doesn't look like a valid SG mobile number (e.g. +65 9123 4567).");
+        return;
+      }
+    }
+
     setIsSaving(true);
     const ok = await updateProfile({
       phone: phone || null,
@@ -52,6 +67,7 @@ export function CoachProfileScreen() {
       bio: bio || null,
       certifications: splitList(certsText),
       preferred_locations: splitList(locationsText),
+      paynow_mobile_number: normalizedPaynow,
     });
     setIsSaving(false);
     if (ok) {
@@ -133,6 +149,26 @@ export function CoachProfileScreen() {
                 </span>
               ))}
             </div>
+          )}
+        </div>
+
+        <div className="field" style={{ marginTop: 14 }}>
+          <label>PayNow mobile number</label>
+          <input
+            className="input"
+            placeholder="+65 9123 4567"
+            value={paynowNumber}
+            onChange={(e) => {
+              setPaynowNumber(e.target.value);
+              setPaynowError(null);
+            }}
+          />
+          {paynowError ? (
+            <p style={{ fontSize: 12.5, marginTop: 6, color: "var(--color-danger)" }}>{paynowError}</p>
+          ) : (
+            <p className="text-faint" style={{ fontSize: 12.5, marginTop: 6 }}>
+              Shown as a scannable QR to your students at checkout — get this wrong and payments go to the wrong account.
+            </p>
           )}
         </div>
 

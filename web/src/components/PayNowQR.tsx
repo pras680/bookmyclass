@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { PAYNOW_PAYEE_MOBILE_NUMBER, payNowStaticPayload } from "@bookmyclass/shared";
+import { payNowStaticPayload } from "@bookmyclass/shared";
 
 /// Renders a real, scannable PayNow QR code — web counterpart to
 /// PayNowQRCodeView in
@@ -8,12 +8,22 @@ import { PAYNOW_PAYEE_MOBILE_NUMBER, payNowStaticPayload } from "@bookmyclass/sh
 /// iOS rasterizes via CoreImage's built-in QR generator; browsers have no
 /// built-in equivalent, so this uses the `qrcode` npm package instead —
 /// the payload string itself (business logic, not rendering) is shared.
-export function PayNowQR({ size = 200 }: { size?: number }) {
+///
+/// `mobileNumber` is the *specific* coach's own PayNow number
+/// (`profiles.paynow_mobile_number`) — never the old hardcoded
+/// PAYNOW_PAYEE_MOBILE_NUMBER placeholder, which every coach would
+/// otherwise show identically. Null (not set up yet) renders a plain
+/// placeholder instead of generating a QR for the wrong account.
+export function PayNowQR({ mobileNumber, size = 200 }: { mobileNumber: string | null; size?: number }) {
   const [dataUrl, setDataUrl] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!mobileNumber) {
+      setDataUrl(null);
+      return;
+    }
     let cancelled = false;
-    QRCode.toDataURL(payNowStaticPayload(PAYNOW_PAYEE_MOBILE_NUMBER), { width: size * 2, margin: 1 })
+    QRCode.toDataURL(payNowStaticPayload(mobileNumber), { width: size * 2, margin: 1 })
       .then((url) => {
         if (!cancelled) setDataUrl(url);
       })
@@ -23,7 +33,7 @@ export function PayNowQR({ size = 200 }: { size?: number }) {
     return () => {
       cancelled = true;
     };
-  }, [size]);
+  }, [mobileNumber, size]);
 
   if (!dataUrl) {
     return (
@@ -36,9 +46,11 @@ export function PayNowQR({ size = 200 }: { size?: number }) {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
+          textAlign: "center",
+          padding: 8,
         }}
       >
-        <span className="text-muted">QR unavailable</span>
+        <span className="text-muted">{mobileNumber ? "QR unavailable" : "Coach hasn't set up PayNow yet"}</span>
       </div>
     );
   }

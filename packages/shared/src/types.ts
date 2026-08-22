@@ -89,15 +89,28 @@ export interface Profile {
   racquet: string | null;
   emergency_contact: string | null;
   birthday: DateOnly | null;
-  /// Cosmetic/display-only for now — this app is still single-coach, so
-  /// nothing actually validates a student signup against this code yet.
+  /// A coach's own signup code, shown on their Profile tab. Real and
+  /// enforced: a student's signup is rejected unless it names a valid
+  /// coach's invite_code (see supabase/migrations/20260822*_invite_code_signup.sql).
   invite_code: string | null;
+  /// Nullable — null for coach rows and for a student who somehow isn't
+  /// linked yet. The single source of truth for "which coach does this
+  /// student belong to" (see my_coach_id() in the multi-coach migrations).
+  coach_id: string | null;
+  /// Coach's own PayNow-registered mobile number (E.164) — replaces the
+  /// old hardcoded global PAYNOW_PAYEE_MOBILE_NUMBER constant in paynow.ts.
+  /// Null until the coach sets it on their Profile tab.
+  paynow_mobile_number: string | null;
 }
 
 export interface Court {
   id: string;
   name: string;
   address: string;
+  /// Nullable only because a fresh/empty project's seed courts have no
+  /// coach to backfill to yet — every court created through the app always
+  /// gets one (see the courts insert trigger in the multi-coach migration).
+  coach_id: string | null;
 }
 
 /// An hour the coach has manually marked unavailable (e.g. lunch break) —
@@ -143,6 +156,17 @@ export interface Booking {
   created_at: string;
   dependent_id: string | null;
 
+  /// Denormalized from the slot at insert time (see the multi-coach
+  /// migrations) — the single source of truth for RLS/RPC ownership
+  /// checks, not just derivable via slot.coach_id.
+  coach_id: string;
+  /// Set by cancel_booking/reject_booking only (never by reschedule_booking
+  /// — a reschedule isn't a cancellation). Used by the coach dashboard's
+  /// "cancellations this week" metric; pre-migration cancelled bookings
+  /// have this null (not backfilled — created_at would misattribute).
+  cancelled_at: string | null;
+  cancelled_by: string | null;
+
   /// Non-null when this lesson was paid for out of a package's prepaid
   /// hours instead of per-session (price is 0 in that case) — see
   /// supabase/migrations/20260821161138_package_hours.sql.
@@ -172,12 +196,18 @@ export interface PackagePlan {
   created_at: string;
 }
 
+// Every remaining coach-owned table below also carries a denormalized
+// coach_id (see the multi-coach migrations) — set by a BEFORE INSERT
+// trigger from the row's slot/plan/student, never trusted from client
+// input, and the basis for that table's RLS scoping.
+
 /// A student's purchased instance of a plan — denormalized snapshot of the
 /// plan's name/hours/price at purchase time, plus its own remaining_hours
 /// balance that depletes as the student books lessons against it.
 export interface StudentPackage {
   id: string;
   student_id: string;
+  coach_id: string;
   plan_id: string | null;
   plan_name: string;
   total_hours: number;
@@ -194,6 +224,7 @@ export interface StudentPackage {
 export interface StringingJob {
   id: string;
   student_id: string;
+  coach_id: string;
   racket: string;
   string_type: string;
   tension: number;
@@ -228,6 +259,7 @@ export interface AppNotification {
 export interface RecurringRule {
   id: string;
   student_id: string;
+  coach_id: string;
   day_of_week: number;
   start_hour: number;
   num_hours: number;
@@ -244,6 +276,7 @@ export interface WaitlistEntry {
   id: string;
   slot_id: string;
   student_id: string;
+  coach_id: string;
   dependent_id: string | null;
   created_at: string;
 }
@@ -258,3 +291,14 @@ export interface Dependent {
 /// Client-side computed state for one hour of the day on the Book/Schedule
 /// grids — never persisted, just derived from slots/bookings/blockedHours.
 export type HourAvailability = "open" | "booked" | "blocked" | "past";
+
+/// A coach's "this week" (Sunday–Saturday) utilization tile on the Home
+/// dashboard — see computeWeekUtilization in business.ts. `null` percent
+/// means every bookable hour was blocked (denominator of 0), not `NaN`.
+export interface WeekUtilization {
+  totalBookableHours: number;
+  blockedHours: number;
+  bookedHours: number;
+  openHours: number;
+  utilizationPercent: number | null;
+}

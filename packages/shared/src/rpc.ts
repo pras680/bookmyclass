@@ -97,6 +97,13 @@ export interface RpcSignatures {
     params: { p_booking_id: string };
     returns: Booking;
   };
+  /// Pre-flight invite-code validation for student sign-up — callable
+  /// before a session exists (granted to `anon`). Returns zero rows for an
+  /// invalid code rather than erroring, so the caller just checks length.
+  lookup_invite_code: {
+    params: { p_code: string };
+    returns: { coach_id: string; coach_name: string }[];
+  };
 }
 
 export type RpcName = keyof RpcSignatures;
