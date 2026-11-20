@@ -19,6 +19,9 @@ and package catalog, fully isolated from other coaches.
 ```
 supabase/            Postgres schema, RLS, RPCs — the actual source of truth
   migrations/*.sql    Applied in filename/timestamp order via `supabase db push`
+  tests/integration.sql  DB integration suite (always rolled back) — see §11
+  seed_test_data.sql  Demo data for the existing test accounts — see §11
+scripts/test-db.sh    Runs supabase/tests/integration.sql against the linked project
 packages/shared/      TypeScript types + pure business logic, shared by web
   src/types.ts         DB row shapes (snake_case — matches Postgres columns exactly)
   src/business.ts      Pure functions: date/week math, availability, payment-state helpers
@@ -294,4 +297,26 @@ the moment a 2nd coach exists otherwise), fix `fetchCoachProfile`, add a
   be asked — the web app is deployed via Vercel connected to this GitHub
   repo, and pushing to `main` is what triggers a redeploy the user can
   view live.
+- **Tests** — run both before pushing anything touching business logic,
+  RPCs, triggers or RLS:
+  - `npm test` — vitest unit tests for `packages/shared` (`*.test.ts`
+    next to the source; time-dependent helpers pin "now" with fake timers).
+  - `npm run test:db` — `supabase/tests/integration.sql` against the
+    linked project. Runs in one transaction that **always ends in
+    ROLLBACK**: it inserts throwaway coaches/students into `auth.users`
+    (firing the real `handle_new_user`), then impersonates each via
+    `request.jwt.claims` + `set local role authenticated`, so RLS and
+    `auth.uid()` behave exactly as for a real client. Covers signup/invite
+    codes, profile guard, lesson rules, RLS isolation, cross-coach
+    ownership checks, payment state machine, reschedule/cancel, package
+    hours/refunds, clinics/waitlist, stringing, recurring rules. When
+    adding an RPC or policy, add checks here. Needs the CLI to be able
+    to write `~/.supabase` (fails inside a restrictive sandbox).
+  - Also `npm run shared:typecheck` / `web:typecheck` / `web:build`.
+- **Test data**: `supabase/seed_test_data.sql` loads demo data (dated
+  relative to `current_date`) for `coach1@email.com`,
+  `student1-1@email.com`, `student2-1@email.com`, going through the real
+  RPCs as each user (same impersonation trick). Skips itself if its
+  "Starter 4-Pack" plan already exists. `supabase db query --linked -f
+  supabase/seed_test_data.sql`.
 - **Update this file** whenever the logic it documents changes.

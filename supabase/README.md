@@ -144,6 +144,10 @@ in the booking UI; (3) moving the hardcoded `v_hourly_rate := 80` to a per-coach
 is harder because Phase 5 exists — it's the same migration, touching a few more tables.
 
 ## Optional: seed demo data
+`seed_test_data.sql` loads a full set of current-week demo data (lessons across every payment
+state, clinics, package use, stringing jobs, blocked hours) for the existing test accounts via the
+real RPCs — see CLAUDE.md §11. The older template below predates multi-coach/payment status:
+
 `seed_after_signup.sql` is a template (not a migration) for adding a couple of demo
 slots/bookings/a stringing job once you have real coach + student user ids — see the comments at
 the top of that file. With the iOS app's Coach → Schedule "Add Slot" flow now available, this is

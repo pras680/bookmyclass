@@ -10,6 +10,8 @@
     "web:dev": "npm run dev --workspace web",
     "web:build": "npm run build --workspace web",
     "web:typecheck": "npm run typecheck --workspace web",
-    "shared:typecheck": "npm run typecheck --workspace @bookmyclass/shared"
+    "shared:typecheck": "npm run typecheck --workspace @bookmyclass/shared",
+    "test": "npm test --workspace @bookmyclass/shared",
+    "test:db": "./scripts/test-db.sh"
   }
 }
