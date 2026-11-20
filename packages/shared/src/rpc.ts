@@ -37,6 +37,10 @@ export interface RpcSignatures {
     params: { p_booking_id: string };
     returns: Booking;
   };
+  dismiss_reschedule_decline: {
+    params: { p_booking_id: string };
+    returns: Booking;
+  };
   approve_booking: {
     params: { p_booking_id: string };
     returns: Booking;

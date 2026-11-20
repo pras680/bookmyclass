@@ -95,13 +95,16 @@ export function slotLocationDisplay(slot: Pick<Slot, "court" | "location_text">)
 
 /// A still-pending request can always be withdrawn. A confirmed one
 /// follows the README's 24-hour free-cancellation rule.
-export function isBookingCancellable(booking: Pick<Booking, "status" | "slot">): boolean {
+export function isBookingCancellable(booking: Pick<Booking, "status" | "slot"> & Partial<Pick<Booking, "reschedule_status">>): boolean {
   const slot = booking.slot;
   if (!slot) return false;
   switch (booking.status) {
     case "pending":
       return true;
     case "confirmed": {
+      // Waived once the coach has declined a (necessarily on-time)
+      // request to move it — mirrors cancel_booking.
+      if (booking.reschedule_status === "declined") return true;
       const start = slotStartDateTime(slot);
       return new Date() < new Date(start.getTime() - 24 * 3600 * 1000);
     }
@@ -117,7 +120,21 @@ export function isBookingCancellable(booking: Pick<Booking, "status" | "slot">):
 /// "move to a different open hour" (see the RPC's comment).
 export function isBookingReschedulable(booking: Pick<Booking, "status" | "slot">): boolean {
   if (booking.slot?.type !== "lesson") return false;
-  return isBookingCancellable(booking);
+  // Plain 24h window — a declined reschedule waives the window for
+  // cancelling only, not for proposing yet another time.
+  return isBookingCancellable({ status: booking.status, slot: booking.slot });
+}
+
+/// Hours a student may pick when rescheduling `booking`: its own hours
+/// (and those of any open request for it) count as free, because the
+/// server ignores the booking being moved when checking conflicts.
+export function bookingsExcludingReschedule(bookings: Booking[], booking: Pick<Booking, "id">): Booking[] {
+  return bookings.filter((b) => b.id !== booking.id && b.rescheduled_from !== booking.id);
+}
+
+/// The open reschedule request for an original booking, if any.
+export function openRescheduleRequest(bookings: Booking[], original: Pick<Booking, "id">): Booking | null {
+  return bookings.find((b) => b.rescheduled_from === original.id && b.status === "pending") ?? null;
 }
 
 /// Whether the session this booking is for has already happened — the
@@ -179,15 +196,14 @@ export function hourOccupancy(
   });
   if (bookedHere) return "booked";
 
-  // Opt-in: a scheduled clinic occupies the coach's hours too, whether or
-  // not anyone booked it — only used by computeWeekUtilization, since the
-  // student/coach Schedule grids' lesson-booking semantics must keep
-  // matching the server's lesson-only conflict check exactly.
+  // A scheduled clinic occupies the coach's hours too, whether or not
+  // anyone booked it — the server refuses a lesson overlapping one
+  // (_create_lesson_booking), so the Schedule grids pass clinicSlots as
+  // well as computeWeekUtilization. Any overlap counts, including a
+  // half-hour (an 18:00–19:30 clinic occupies the 7 PM hour).
   const clinicHere = options?.clinicSlots?.some((slot) => {
     if (slot.type !== "clinic" || slot.date !== date) return false;
-    const slotStartHour = Math.floor(secondsSinceMidnight(slot.start_time) / 3600);
-    const slotEndHour = Math.floor(secondsSinceMidnight(slot.end_time) / 3600);
-    return hour >= slotStartHour && hour < slotEndHour;
+    return secondsSinceMidnight(slot.start_time) < (hour + 1) * 3600 && secondsSinceMidnight(slot.end_time) > hour * 3600;
   });
   if (clinicHere) return "booked";
 
@@ -202,11 +218,12 @@ export function hourAvailability(
   date: DateOnly,
   hour: number,
   bookings: Pick<Booking, "status" | "slot">[],
-  blockedHours: Pick<BlockedHour, "date" | "start_hour">[]
+  blockedHours: Pick<BlockedHour, "date" | "start_hour">[],
+  options?: { clinicSlots?: Pick<Slot, "date" | "start_time" | "end_time" | "type">[] }
 ): HourAvailability {
   const candidateStart = new Date(asLocalDate(date).getTime() + hour * 3600 * 1000);
   if (candidateStart < new Date()) return "past";
-  return hourOccupancy(date, hour, bookings, blockedHours);
+  return hourOccupancy(date, hour, bookings, blockedHours, options);
 }
 
 // ── Stringing payments (mirrors the booking payment helpers above — same

@@ -4,10 +4,12 @@ import {
   displayDate,
   displayTime,
   isBookingCancellable,
+  isBookingReschedulable,
   isPackageUsable,
   isSlotFull,
   isSlotGroup,
   isSlotPast,
+  openRescheduleRequest,
   packageCancelNeedsApproval,
   slotLocationDisplay,
   slotSpotsLabel,
@@ -17,6 +19,7 @@ import {
 } from "@bookmyclass/shared";
 import { useAppStore } from "../../state/AppStore";
 import { NotLinkedToCoachCard } from "../../components/NotLinkedToCoachCard";
+import { RescheduleSheet } from "../../components/RescheduleSheet";
 
 /// Web counterpart to the student half of the Schedule tab in
 /// claude-design/project/BookMyClass App.dc.html. Two deviations from the
@@ -36,6 +39,7 @@ export function StudentScheduleScreen() {
   const [selectedPackageId, setSelectedPackageId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [rescheduling, setRescheduling] = useState<Booking | null>(null);
 
   const days = useMemo(() => {
     const out: Date[] = [];
@@ -130,13 +134,23 @@ export function StudentScheduleScreen() {
     setIsSubmitting(false);
   }
 
-  const upcoming = useMemo(
-    () =>
-      store.bookings
-        .filter((b) => (b.status === "pending" || b.status === "confirmed") && !isSlotPast(b.slot ?? { date: "", start_time: "" }))
-        .sort((a, b) => `${a.slot?.date}${a.slot?.start_time}`.localeCompare(`${b.slot?.date}${b.slot?.start_time}`)),
-    [store.bookings]
-  );
+  // A pending reschedule request is shown on its original's card, not as
+  // a card of its own — unless the original is gone (then it stands alone).
+  const upcoming = useMemo(() => {
+    const active = store.bookings.filter(
+      (b) => (b.status === "pending" || b.status === "confirmed") && !isSlotPast(b.slot ?? { date: "", start_time: "" })
+    );
+    const activeIds = new Set(active.map((b) => b.id));
+    return active
+      .filter((b) => !(b.rescheduled_from && b.status === "pending" && activeIds.has(b.rescheduled_from)))
+      .sort((a, b) => `${a.slot?.date}${a.slot?.start_time}`.localeCompare(`${b.slot?.date}${b.slot?.start_time}`));
+  }, [store.bookings]);
+
+  async function onKeep(booking: Booking) {
+    setIsSubmitting(true);
+    await store.dismissRescheduleDecline(booking);
+    setIsSubmitting(false);
+  }
 
   async function onCancel(booking: Booking) {
     setIsSubmitting(true);
@@ -263,41 +277,82 @@ export function StudentScheduleScreen() {
       <h3 style={{ fontSize: 16, margin: "28px 0 12px" }}>Your upcoming sessions</h3>
       {upcoming.length === 0 && <p className="text-faint">No upcoming sessions yet.</p>}
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        {upcoming.map((b) => (
-          <div key={b.id} className="card">
-            <div className="row-between">
-              <div>
-                <p style={{ fontWeight: 700, fontSize: 15 }}>
-                  {b.slot?.type === "clinic" ? "Group clinic" : "Private lesson"} · {b.slot ? displayTime(b.slot.start_time) : ""}
-                </p>
-                <p className="text-muted">{b.slot ? displayDate(b.slot.date) : ""}</p>
-                {b.slot && slotLocationDisplay(b.slot) && <p className="text-muted">{slotLocationDisplay(b.slot)}</p>}
+        {upcoming.map((b) => {
+          const request = openRescheduleRequest(store.bookings, b);
+          const declined = b.reschedule_status === "declined";
+          const coachName = store.coachProfile?.full_name ?? "Your coach";
+          return (
+            <div key={b.id} className="card">
+              <div className="row-between">
+                <div>
+                  <p style={{ fontWeight: 700, fontSize: 15 }}>
+                    {b.slot?.type === "clinic" ? "Group clinic" : "Private lesson"} · {b.slot ? displayTime(b.slot.start_time) : ""}
+                  </p>
+                  <p className="text-muted">{b.slot ? displayDate(b.slot.date) : ""}</p>
+                  {b.slot && slotLocationDisplay(b.slot) && <p className="text-muted">{slotLocationDisplay(b.slot)}</p>}
+                </div>
+                <div className="stack-end">
+                  <span className={`badge ${b.status === "pending" ? "badge-warning" : "badge-info"}`}>
+                    {b.status === "pending" ? (b.rescheduled_from ? "Reschedule pending" : "Pending") : "Confirmed"}
+                  </span>
+                  {b.package_id && <span className="badge badge-success">Package</span>}
+                </div>
               </div>
-              <div className="stack-end">
-                <span className={`badge ${b.status === "pending" ? "badge-warning" : "badge-info"}`}>
-                  {b.status === "pending" ? "Pending" : "Confirmed"}
+
+              {request?.slot ? (
+                <>
+                  <div className="note note-warning">
+                    <strong>
+                      New time requested: {displayDate(request.slot.date)} · {displayTime(request.slot.start_time)} – {displayTime(request.slot.end_time)}
+                    </strong>
+                    <span>Waiting for {coachName}. This booking stays on until they decide.</span>
+                  </div>
+                  <div className="row-wrap">
+                    <button type="button" className="btn btn-outline" disabled={isSubmitting} onClick={() => setRescheduling(b)}>
+                      Change new time
+                    </button>
+                    <button type="button" className="btn btn-danger-outline" disabled={isSubmitting} onClick={() => onCancel(request)}>
+                      Withdraw request
+                    </button>
+                  </div>
+                </>
+              ) : declined ? (
+                <>
+                  <div className="note note-danger">
+                    <strong>{coachName} couldn't do the new time</strong>
+                    <span>This booking is still on. Keep it, or cancel it free of charge.</span>
+                  </div>
+                  <div className="row-wrap">
+                    <button type="button" className="btn btn-primary" disabled={isSubmitting} onClick={() => onKeep(b)}>
+                      Keep this booking
+                    </button>
+                    <button type="button" className="btn btn-danger-outline" disabled={isSubmitting} onClick={() => onCancel(b)}>
+                      {packageCancelNeedsApproval(b) ? "Cancel (coach confirms refund)" : "Cancel booking"}
+                    </button>
+                  </div>
+                </>
+              ) : isBookingCancellable(b) ? (
+                <div className="row-wrap">
+                  {isBookingReschedulable(b) && (
+                    <button type="button" className="btn btn-primary" disabled={isSubmitting} onClick={() => setRescheduling(b)}>
+                      Reschedule
+                    </button>
+                  )}
+                  <button type="button" className="btn btn-danger-outline" disabled={isSubmitting} onClick={() => onCancel(b)}>
+                    {b.status === "pending" ? "Withdraw request" : packageCancelNeedsApproval(b) ? "Cancel (coach confirms refund)" : "Cancel booking"}
+                  </button>
+                </div>
+              ) : (
+                <span className="badge badge-neutral" style={{ alignSelf: "flex-start" }}>
+                  Within 24h
                 </span>
-                {b.package_id && <span className="badge badge-success">Package</span>}
-              </div>
+              )}
             </div>
-            {isBookingCancellable(b) ? (
-              <button
-                type="button"
-                className="btn btn-danger-outline"
-                style={{ alignSelf: "flex-start" }}
-                disabled={isSubmitting}
-                onClick={() => onCancel(b)}
-              >
-                {b.status === "pending" ? "Withdraw request" : packageCancelNeedsApproval(b) ? "Cancel (coach must confirm refund)" : "Cancel booking"}
-              </button>
-            ) : (
-              <span className="badge badge-neutral" style={{ alignSelf: "flex-start" }}>
-                Within 24h
-              </span>
-            )}
-          </div>
-        ))}
+          );
+        })}
       </div>
+
+      {rescheduling && <RescheduleSheet booking={rescheduling} onClose={() => setRescheduling(null)} />}
     </>
   );
 }

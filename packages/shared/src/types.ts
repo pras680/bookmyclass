@@ -181,11 +181,21 @@ export interface Booking {
   /// no approval step).
   package_refund_status: PackageRefundStatus | null;
 
+  /// On a reschedule *request*: the confirmed booking it proposes to
+  /// replace. The original stays confirmed until the coach approves this
+  /// (original cancelled) or declines it (original kept, flagged below).
+  rescheduled_from: string | null;
+  /// On the *original*: 'pending' while a request for it is open,
+  /// 'declined' after the coach turned it down (student keeps it via
+  /// dismiss_reschedule_decline, or cancels it — free, even inside 24h).
+  reschedule_status: RescheduleStatus | null;
+
   slot?: Slot | null;
   student?: Profile | null;
 }
 
 export type PackageRefundStatus = "pending" | "approved" | "rejected";
+export type RescheduleStatus = "pending" | "declined";
 
 /// The coach's catalog of package offerings (e.g. "8 sessions / $600").
 export interface PackagePlan {

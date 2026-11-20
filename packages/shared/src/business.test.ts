@@ -11,6 +11,8 @@ import {
   isBookingCancellable,
   isBookingReschedulable,
   isPackageUsable,
+  bookingsExcludingReschedule,
+  openRescheduleRequest,
   isSessionOver,
   nextStringingStatus,
   normalizePayNowMobileNumber,
@@ -59,6 +61,8 @@ function booking(status: BookingStatus, slotOverrides: Partial<Slot> = {}, overr
     payment_status: "unpaid",
     package_id: null,
     cancelled_at: null,
+    rescheduled_from: null,
+    reschedule_status: null,
     slot: slot(slotOverrides),
     ...overrides,
   } as Booking;
@@ -101,9 +105,27 @@ describe("24h cancellation / reschedule rule", () => {
     expect(isBookingCancellable(booking("completed", { date: "2026-09-30" }))).toBe(false);
   });
 
+  it("a declined reschedule waives the 24h window for cancelling, not for rescheduling again", () => {
+    const declined = booking("confirmed", { date: "2026-08-20", start_time: "11:00:00" }, { reschedule_status: "declined" });
+    expect(isBookingCancellable(declined)).toBe(true);
+    expect(isBookingReschedulable(declined)).toBe(false);
+  });
+
   it("reschedule is lessons-only", () => {
     expect(isBookingReschedulable(booking("pending", { date: "2026-09-30" }))).toBe(true);
     expect(isBookingReschedulable(booking("pending", { date: "2026-09-30", type: "clinic", capacity: 6 }))).toBe(false);
+  });
+});
+
+describe("reschedule request helpers", () => {
+  it("finds the open request and frees both its and the original's hours", () => {
+    const original = booking("confirmed", { date: "2026-08-25", start_time: "10:00:00", end_time: "11:00:00" }, { id: "orig" });
+    const request = booking("pending", { date: "2026-08-25", start_time: "10:00:00", end_time: "12:00:00" }, { id: "req", rescheduled_from: "orig" });
+    const withdrawn = booking("cancelled", { date: "2026-08-26" }, { id: "old-req", rescheduled_from: "orig" });
+    const other = booking("confirmed", { date: "2026-08-25", start_time: "14:00:00", end_time: "15:00:00" }, { id: "other" });
+    const all = [original, request, withdrawn, other];
+    expect(openRescheduleRequest(all, original)?.id).toBe("req");
+    expect(bookingsExcludingReschedule(all, original).map((b) => b.id)).toEqual(["other"]);
   });
 });
 
@@ -145,6 +167,13 @@ describe("hour availability", () => {
     const clinic = booking("confirmed", { type: "clinic", capacity: 6, date: "2026-08-20", start_time: "18:00:00", end_time: "19:30:00" });
     expect(hourOccupancy("2026-08-20", 18, [clinic], [])).toBe("open");
     expect(hourOccupancy("2026-08-20", 18, [], [], { clinicSlots: [clinic.slot!] })).toBe("booked");
+  });
+
+  it("a half-hour clinic overrun occupies the next hour (matches the server)", () => {
+    const clinic = slot({ type: "clinic", capacity: 6, date: "2026-08-20", start_time: "18:00:00", end_time: "19:30:00" });
+    expect(hourOccupancy("2026-08-20", 19, [], [], { clinicSlots: [clinic] })).toBe("booked");
+    expect(hourOccupancy("2026-08-20", 17, [], [], { clinicSlots: [clinic] })).toBe("open");
+    expect(hourOccupancy("2026-08-20", 20, [], [], { clinicSlots: [clinic] })).toBe("open");
   });
 
   it("blocked hours report blocked", () => {

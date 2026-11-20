@@ -91,6 +91,12 @@ interface AppStoreValue {
     packageId?: string | null
   ) => Promise<boolean>;
   cancelBooking: (booking: Booking) => Promise<boolean>;
+  /// Confirmed booking: proposes the new time — the original stays booked
+  /// until the coach approves/declines. Pending booking: moves it directly.
+  /// Passing an open request re-proposes against its original.
+  rescheduleBooking: (booking: Booking, date: DateOnly, startHour: number, numHours: number, locationText: string) => Promise<boolean>;
+  /// Student keeps the original after the coach declined a new time.
+  dismissRescheduleDecline: (booking: Booking) => Promise<boolean>;
   approveBooking: (booking: Booking) => Promise<boolean>;
   rejectBooking: (booking: Booking) => Promise<boolean>;
   markBookingPaid: (booking: Booking) => Promise<boolean>;
@@ -560,6 +566,38 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     [fetchSlots, fetchBookings, fetchStudentPackages, visibleMonth]
   );
 
+  const rescheduleBooking = useCallback(
+    async (booking: Booking, date: DateOnly, startHour: number, numHours: number, locationText: string) => {
+      const { error } = await supabase.rpc("reschedule_booking", {
+        p_booking_id: booking.id,
+        p_date: date,
+        p_start_hour: startHour,
+        p_num_hours: numHours,
+        p_location_text: locationText,
+      });
+      if (error) {
+        setErrorMessage(`Couldn't reschedule: ${error.message}`);
+        return false;
+      }
+      await Promise.all([fetchSlots(visibleMonth), fetchBookings(), fetchStudentPackages()]);
+      return true;
+    },
+    [fetchSlots, fetchBookings, fetchStudentPackages, visibleMonth]
+  );
+
+  const dismissRescheduleDecline = useCallback(
+    async (booking: Booking) => {
+      const { error } = await supabase.rpc("dismiss_reschedule_decline", { p_booking_id: booking.id });
+      if (error) {
+        setErrorMessage(`Couldn't update that booking: ${error.message}`);
+        return false;
+      }
+      await fetchBookings();
+      return true;
+    },
+    [fetchBookings]
+  );
+
   const approveBooking = useCallback(
     async (booking: Booking) => {
       const { error } = await supabase.rpc("approve_booking", { p_booking_id: booking.id });
@@ -885,8 +923,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   );
 
   const hourAvailability = useCallback(
-    (date: DateOnly, hour: number) => computeHourAvailability(date, hour, bookings, blockedHours),
-    [bookings, blockedHours]
+    // Clinics occupy the coach's hours too — the server refuses a lesson
+    // overlapping one, so the grids must show them as taken.
+    (date: DateOnly, hour: number) => computeHourAvailability(date, hour, bookings, blockedHours, { clinicSlots: slots }),
+    [bookings, blockedHours, slots]
   );
 
   const value: AppStoreValue = {
@@ -928,6 +968,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     book,
     bookLessonHours,
     cancelBooking,
+    rescheduleBooking,
+    dismissRescheduleDecline,
     approveBooking,
     rejectBooking,
     markBookingPaid,

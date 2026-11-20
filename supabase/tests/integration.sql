@@ -303,6 +303,149 @@ begin
   perform public.cancel_booking(b2.id);
   perform pg_temp.as_user(ca);
 
+  -- ── Reschedule requests: original kept until the coach decides (§4) ────
+  perform pg_temp.as_user(a1);
+  b := public.book_lesson_hours(d + 11, 10, 1, 'Orig court');
+  perform pg_temp.as_user(ca);
+  perform public.approve_booking(b.id);
+  perform pg_temp.as_user(a1);
+  b2 := public.reschedule_booking(b.id, d + 11, 10, 2, null);
+  perform pg_temp.ok('request: overlapping its own original is allowed, links back to it',
+    b2.status = 'pending' and b2.rescheduled_from = b.id and b2.price = 160);
+  perform pg_temp.ok('request: original stays confirmed, flagged pending',
+    (select status = 'confirmed' and reschedule_status = 'pending' from public.bookings where id = b.id));
+  b2 := public.reschedule_booking(b2.id, d + 11, 14, 1, 'New court');
+  perform pg_temp.ok('request: re-proposing replaces the open request (one at a time)',
+    (select count(*) from public.bookings where rescheduled_from = b.id and status = 'pending') = 1
+    and b2.rescheduled_from = b.id
+    and (select location_text from public.slots where id = b2.slot_id) = 'New court');
+  perform pg_temp.as_user(a2);
+  perform pg_temp.err('request: original hour still held while request is pending',
+    format('select public.book_lesson_hours(%L, 10, 1, %L)', d + 11, 'x'), '%already booked%');
+  perform pg_temp.as_user(ca);
+  b2 := public.approve_booking(b2.id);
+  perform pg_temp.ok('approve request: request confirmed, original cancelled without cancelled_at',
+    b2.status = 'confirmed'
+    and (select status = 'cancelled' and cancelled_at is null and reschedule_status is null from public.bookings where id = b.id));
+  perform pg_temp.as_user(a1);
+  perform pg_temp.ok('approve request: student told it moved',
+    exists (select 1 from public.notifications where booking_id = b2.id and type = 'booking_rescheduled'));
+  perform pg_temp.as_user(a2);
+  b := public.book_lesson_hours(d + 11, 10, 1, 'Freed by move');
+  perform pg_temp.ok('approve request: original hour is released', b.status = 'pending');
+
+  -- Declined request -> keep or cancel the original
+  perform pg_temp.as_user(a1);
+  b := public.book_lesson_hours(d + 12, 10, 1, 'Orig court');
+  perform pg_temp.as_user(ca);
+  perform public.approve_booking(b.id);
+  perform pg_temp.as_user(a1);
+  perform public.mark_payment_awaiting(b.id);
+  b2 := public.reschedule_booking(b.id, d + 12, 15, 1, null);
+  perform pg_temp.as_user(ca);
+  b2 := public.reject_booking(b2.id);
+  perform pg_temp.ok('decline request: request cancelled, original still confirmed + flagged declined',
+    b2.status = 'cancelled'
+    and (select status = 'confirmed' and reschedule_status = 'declined' from public.bookings where id = b.id));
+  perform pg_temp.ok('decline request: not counted as a cancellation', b2.cancelled_at is null);
+  perform pg_temp.as_user(a1);
+  perform pg_temp.ok('decline request: student notified about the original',
+    exists (select 1 from public.notifications where booking_id = b.id and type = 'booking_declined'));
+  perform public.dismiss_reschedule_decline(b.id);
+  perform pg_temp.ok('decline request: student can keep the original',
+    (select status = 'confirmed' and reschedule_status is null from public.bookings where id = b.id));
+  perform pg_temp.err('dismiss: nothing to dismiss twice', format('select public.dismiss_reschedule_decline(%L)', b.id), '%No declined%');
+
+  b2 := public.reschedule_booking(b.id, d + 12, 16, 1, null);
+  perform pg_temp.as_user(ca);
+  perform public.reject_booking(b2.id);
+  perform pg_temp.as_admin();
+  update public.slots
+    set date = (now() at time zone 'Asia/Singapore' + interval '2 hours')::date,
+        start_time = date_trunc('hour', now() at time zone 'Asia/Singapore' + interval '2 hours')::time,
+        end_time = date_trunc('hour', now() at time zone 'Asia/Singapore' + interval '3 hours')::time
+    where id = b.slot_id;
+  perform pg_temp.as_user(a1);
+  b := public.cancel_booking(b.id);
+  perform pg_temp.ok('decline request: student may cancel the original even inside 24h', b.status = 'cancelled');
+
+  -- Withdrawing a request leaves the original alone; payment carries over on approval
+  b := public.book_lesson_hours(d + 13, 18, 1, 'Orig court');
+  perform pg_temp.as_user(ca);
+  perform public.approve_booking(b.id);
+  perform pg_temp.as_user(a1);
+  perform public.mark_payment_awaiting(b.id);
+  b2 := public.reschedule_booking(b.id, d + 13, 20, 1, null);
+  b2 := public.cancel_booking(b2.id);
+  perform pg_temp.ok('withdraw request: original untouched, flag cleared',
+    b2.status = 'cancelled'
+    and (select status = 'confirmed' and reschedule_status is null from public.bookings where id = b.id));
+  b2 := public.reschedule_booking(b.id, d + 13, 20, 1, null);
+  perform pg_temp.as_user(ca);
+  b2 := public.approve_booking(b2.id);
+  perform pg_temp.ok('approve request: self-reported payment carries over', b2.payment_status = 'awaiting_confirmation');
+
+  -- Package-funded: both hold hours while pending; original refunded on approval
+  perform pg_temp.as_user(a1);
+  select remaining_hours into v_hours from public.student_packages where id = v_pkg;
+  b := public.book_lesson_hours(d + 14, 8, 1, 'Pkg court', p_package_id := v_pkg);
+  perform pg_temp.as_user(ca);
+  perform public.approve_booking(b.id);
+  perform pg_temp.as_user(a1);
+  perform pg_temp.err('package request: needs free hours to hold the new time',
+    format('select public.reschedule_booking(%L, %L, 10, %s, null)', b.id, d + 14, v_hours), '%needs % free hour%');
+  b2 := public.reschedule_booking(b.id, d + 14, 10, 2, null);
+  perform pg_temp.ok('package request: new time held on the same package, $0',
+    b2.package_id = v_pkg and b2.price = 0
+    and (select remaining_hours from public.student_packages where id = v_pkg) = v_hours - 3);
+  perform pg_temp.as_user(ca);
+  perform public.approve_booking(b2.id);
+  perform pg_temp.ok('package request: approval refunds the original''s hour',
+    (select remaining_hours from public.student_packages where id = v_pkg) = v_hours - 2);
+
+  -- ── Clinic / private lesson overlap ────────────────────────────────────
+  insert into public.courts (name, address) values ('IT Overlap Court', 'Test address');
+  insert into public.slots (coach_id, court_id, date, start_time, end_time, type, capacity, price)
+    values (ca, (select id from public.courts where coach_id = ca limit 1), d + 9, '18:00', '19:30', 'clinic', 4, 30);
+  perform pg_temp.as_user(a1);
+  perform pg_temp.err('overlap: lesson cannot overlap a clinic (partial hour)',
+    format('select public.book_lesson_hours(%L, 19, 1, %L)', d + 9, 'x'), '%overlaps%clinic%');
+  b := public.book_lesson_hours(d + 9, 16, 2, 'Adjacent court');
+  perform pg_temp.ok('overlap: lesson ending as a clinic starts is fine', b.status = 'pending');
+  perform pg_temp.as_user(ca);
+  perform pg_temp.err('overlap: clinic cannot be created over a booked lesson',
+    format('insert into public.slots (coach_id, court_id, date, start_time, end_time, type, capacity, price) values (%L, (select id from public.courts where coach_id = %L limit 1), %L, %L, %L, %L, 4, 30)',
+      ca, ca, d + 9, '17:00', '18:00', 'clinic'), '%overlaps a private lesson%');
+  perform pg_temp.err('overlap: clinic cannot overlap another clinic',
+    format('insert into public.slots (coach_id, court_id, date, start_time, end_time, type, capacity, price) values (%L, (select id from public.courts where coach_id = %L limit 1), %L, %L, %L, %L, 4, 30)',
+      ca, ca, d + 9, '19:00', '20:00', 'clinic'), '%overlaps another clinic%');
+  perform pg_temp.as_user(b1);
+  b := public.book_lesson_hours(d + 9, 18, 1, 'Other coach');
+  perform pg_temp.ok('overlap: another coach''s clinic doesn''t block this coach', b.coach_id = cb);
+
+  -- ── Direct-write lockdown ──────────────────────────────────────────────
+  perform pg_temp.as_user(a1);
+  perform pg_temp.err('security: internal _create_lesson_booking not callable by clients',
+    format('select public._create_lesson_booking(%L, %L, 9, 1, %L)', a2, d + 15, 'x'), '%permission denied%');
+  perform pg_temp.err('security: materialize_recurring_bookings not callable by clients',
+    'select public.materialize_recurring_bookings()', '%permission denied%');
+  update public.bookings set payment_status = 'paid', paid = true, price = 0 where student_id = a1;
+  get diagnostics v_n = row_count;
+  perform pg_temp.ok('security: student cannot rewrite own bookings directly', v_n = 0, v_n || ' rows');
+  perform pg_temp.err('security: student cannot insert a booking directly',
+    format('insert into public.bookings (student_id, slot_id, status, price) values (%L, %L, %L, 0)', a1, b.slot_id, 'confirmed'), '%row-level security%');
+  perform pg_temp.err('security: student cannot create own package directly',
+    format('insert into public.student_packages (student_id, plan_name, total_hours, remaining_hours, price, payment_status) values (%L, %L, 100, 100, 0, %L)', a1, 'free', 'paid'),
+    '%row-level security%');
+  insert into public.stringing_jobs (student_id, racket, string_type, tension, price, payment_status, paid, status)
+    values (a1, 'Sneaky', 'Poly', 50, 0, 'paid', true, 'picked_up') returning id into v_job;
+  perform pg_temp.ok('security: stringing insert gets server price + unpaid/queued',
+    (select price = 45 and payment_status = 'unpaid' and not paid and status = 'queued' from public.stringing_jobs where id = v_job));
+  update public.stringing_jobs set payment_status = 'paid' where id = v_job;
+  get diagnostics v_n = row_count;
+  perform pg_temp.ok('security: student cannot update stringing jobs directly', v_n = 0, v_n || ' rows');
+  perform pg_temp.as_user(ca);
+
   -- ── Clinics + waitlist (§4) ─────────────────────────────────────────────
   insert into public.courts (name, address) values ('IT Court', 'Test address') returning id into v_clinic;
   perform pg_temp.ok('courts: coach_id forced to acting coach',

@@ -47,7 +47,7 @@ All tables live in `public`. Every coach-owned table carries a denormalized
 | `profiles` | One row per `auth.users` row (auto-created by `handle_new_user()` trigger) | `role` (student/coach), `coach_id` (student's linked coach, null for coach rows), `invite_code` (coach's own signup code, unique), `paynow_mobile_number` (coach only), `hourly_rate` (coach only, numeric — prices lessons, see §4), rich profile fields (bio/specialty/certifications/skill_level/racquet/emergency_contact/birthday/preferred_locations) |
 | `courts` | Coach-owned venue list, used by clinics only (lessons use free-text `location_text`) | `coach_id` nullable (only table where it is — see §5) |
 | `slots` | A bookable time block. Created explicitly by the coach for clinics; created on-demand by `_create_lesson_booking` for lessons (one slot per lesson booking, `capacity=1`) | `type` (lesson/clinic), `capacity`/`booked_count`, `location_text` (lessons) vs `court_id` (clinics), `meeting_link` |
-| `bookings` | A student's claim on a slot | `status` (pending→confirmed, or →cancelled/completed), `payment_status` (see §6), `package_id`/`package_hours_consumed`/`package_refund_status` (see §7), `cancelled_at`/`cancelled_by` (dashboard metric, set only by `cancel_booking`/`reject_booking`, never `reschedule_booking`) |
+| `bookings` | A student's claim on a slot | `status` (pending→confirmed, or →cancelled/completed), `payment_status` (see §6), `package_id`/`package_hours_consumed`/`package_refund_status` (see §7), `cancelled_at`/`cancelled_by` (dashboard metric, set only by `cancel_booking`/`reject_booking`, never by a reschedule), `rescheduled_from` (on a reschedule request → the original) / `reschedule_status` (on the original: pending/declined, see §4) |
 | `blocked_hours` | Coach manually marks an hour unavailable (no booking row created) | unique `(coach_id, date, start_hour)` |
 | `recurring_rules` | "Make it weekly" — materialized into real bookings by a daily cron | `day_of_week` (0=Sun, Postgres `dow` convention), pinned `coach_id` (never re-derived at materialization time) |
 | `waitlist_entries` | Student waiting for a full clinic spot | promoted automatically on cancellation via `_promote_from_waitlist` |
@@ -62,8 +62,9 @@ All tables live in `public`. Every coach-owned table carries a denormalized
 
 - **Private lessons**: no pre-created slots. Availability is *computed*:
   every hour in `BOOKABLE_HOUR_RANGE` (8am–10pm) is open by default, minus
-  any hour covered by a pending/confirmed lesson booking or a
-  `blocked_hours` row. A student picks one or more **contiguous** hours;
+  any hour covered by a pending/confirmed lesson booking, any of the
+  coach's clinic slots (any overlap — an 18:00–19:30 clinic takes the 7 PM
+  hour), or a `blocked_hours` row. A student picks one or more **contiguous** hours;
   `book_lesson_hours` → `_create_lesson_booking` creates the `slots` row
   on demand and the booking in one transaction (advisory-locked per
   `(coach_id, date)` to prevent double-booking races).
@@ -73,7 +74,12 @@ All tables live in `public`. Every coach-owned table carries a denormalized
   quoted price. A rate change only affects new requests.
 - **Clinics**: coach pre-creates the slot explicitly (capacity, price,
   court) — web: "+ Add clinic" on the coach Schedule tab
-  (`CreateClinicDialog`, can add a new court inline). Students `book_slot` (direct join) or `join_waitlist` if full;
+  (`CreateClinicDialog`, can add a new court inline). **Lessons and
+  clinics never overlap**: `_create_lesson_booking` refuses a lesson over
+  a clinic, and the `_check_clinic_overlap` slots trigger refuses a clinic
+  over a pending/confirmed lesson or another clinic (same advisory lock
+  key as lesson booking, so the two checks can't race). Blocked hours
+  don't stop a clinic — the coach blocked them. Students `book_slot` (direct join) or `join_waitlist` if full;
   `_promote_from_waitlist` fills a freed spot automatically on cancellation.
 - **Approval**: every booking starts `pending`; the coach `approve_booking`s
   or `reject_booking`s it. `reject_booking` and student-initiated
@@ -87,14 +93,29 @@ All tables live in `public`. Every coach-owned table carries a denormalized
   `at time zone 'Asia/Singapore'` (not the DB's UTC). `cancel_booking` also
   refuses an already-cancelled/completed booking (re-cancelling used to
   double-refund package hours).
-- **Reschedule**: lesson bookings only (clinics have a fixed roster that
-  doesn't map onto "move to a different hour" — cancel and rebook
-  instead). Same 24h window as cancellation. Pins to the *original*
-  booking's `coach_id`, not whatever the student's current coach happens
-  to be (relevant if a future "switch coach" feature is added). A
-  package-funded booking stays package-funded: the old booking's hours are
-  credited back and the new one re-consumes from the same package (so the
-  length can change too). Web UI for it is not built yet.
+- **Reschedule** (`reschedule_booking`, web `RescheduleSheet`): lesson
+  bookings only (clinics: cancel and rebook). Same 24h window as
+  cancellation. Pins to the original's `coach_id`.
+  - **Confirmed** booking → a *request*: a new pending booking with
+    `rescheduled_from` = the original, which **stays confirmed** (flagged
+    `reschedule_status = 'pending'`; its hours stay held — the new time
+    may overlap them, via `_create_lesson_booking`'s `p_ignore_booking_id`).
+    One open request per original (partial unique index); proposing again
+    replaces it. **Approve** → original cancelled (no `cancelled_at` —
+    not a cancellation metric), its package hours refunded, a
+    self-reported/paid per-session payment carried to the new booking.
+    **Decline** → original kept, `reschedule_status = 'declined'`; the
+    student either keeps it (`dismiss_reschedule_decline`) or cancels it —
+    **free even inside 24h**, since the request was made in time
+    (`cancel_booking` and `isBookingCancellable` both waive the window;
+    a package refund still goes through coach approval as usual). The
+    student withdrawing a request (`cancel_booking` on it) leaves the
+    original untouched.
+  - **Pending** booking → nothing approved to protect, so it's moved
+    directly (old one cancelled, new pending one created).
+  - Package-funded: the request holds its own hours from the same
+    package while pending (so the package needs enough free hours —
+    the sheet caps the length), refunded on decline/withdraw.
 - **Recurring bookings**: `materialize_recurring_bookings()` (daily cron,
   `pg_cron`) walks every active `recurring_rules` row and ensures a
   booking exists ~14 days out, using the rule's own pinned `coach_id`.
@@ -138,6 +159,18 @@ Added because the app originally hard-assumed exactly one coach
   policies were all dropped, not just supplemented — Postgres OR-combines
   multiple permissive policies on the same command, so leaving an old
   blanket one in place would silently defeat a new scoped one.
+- **No direct client writes to payment-bearing rows**
+  (`20261120061134_…`): `bookings` has no INSERT/UPDATE policy at all
+  (every write is an RPC), students can't INSERT `student_packages`
+  (only `purchase_package`), only the job's coach can UPDATE
+  `stringing_jobs`, and `_guard_stringing_job_insert` forces a student's
+  insert to `queued`/`unpaid`/$45. Before this a student could mark their
+  own bookings paid or grant themselves a paid package via PostgREST.
+  Internal helpers (`_create_lesson_booking`, `_promote_from_waitlist`,
+  `_withdraw_reschedule_request`, `materialize_recurring_bookings`) have
+  EXECUTE revoked from `public`/`anon`/`authenticated` — Postgres grants
+  EXECUTE to PUBLIC by default, so **revoke on every new internal
+  SECURITY DEFINER function** (and re-revoke after a drop/create).
 - **RPC ownership checks**: every coach-only `SECURITY DEFINER` RPC
   (`approve_booking`, `reject_booking`, `mark_booking_paid`,
   `mark_stringing_paid`, `confirm_package_paid`, `approve_package_refund`,

@@ -117,17 +117,27 @@ export function CoachScheduleScreen() {
             Pending requests <span className="badge badge-coral">{pending.length}</span>
           </h3>
           <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 26 }}>
-            {pending.map((b) => (
+            {pending.map((b) => {
+              const original = b.rescheduled_from ? store.bookings.find((o) => o.id === b.rescheduled_from) ?? null : null;
+              return (
               <div key={b.id} className="card">
                 <div className="row-between">
                   <div>
-                    <p style={{ fontWeight: 700, fontSize: 15 }}>{b.student?.full_name ?? "A student"}</p>
+                    <p style={{ fontWeight: 700, fontSize: 15, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      {b.student?.full_name ?? "A student"}
+                      {b.rescheduled_from && <span className="badge badge-warning">Reschedule</span>}
+                    </p>
                     {b.slot && (
                       <p className="text-muted">
                         {displayDate(b.slot.date)} · {displayTime(b.slot.start_time)}
                       </p>
                     )}
                     {b.slot && slotLocationDisplay(b.slot) && <p className="text-muted">{slotLocationDisplay(b.slot)}</p>}
+                    {original?.slot && (
+                      <p className="text-muted">
+                        Moving from {displayDate(original.slot.date)} · {displayTime(original.slot.start_time)} — stays booked unless you approve
+                      </p>
+                    )}
                   </div>
                   <span style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: 17 }}>${b.price}</span>
                 </div>
@@ -140,7 +150,8 @@ export function CoachScheduleScreen() {
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </>
       )}
