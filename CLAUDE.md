@@ -44,7 +44,7 @@ All tables live in `public`. Every coach-owned table carries a denormalized
 
 | Table | Purpose | Key columns beyond the obvious |
 |---|---|---|
-| `profiles` | One row per `auth.users` row (auto-created by `handle_new_user()` trigger) | `role` (student/coach), `coach_id` (student's linked coach, null for coach rows), `invite_code` (coach's own signup code, unique), `paynow_mobile_number` (coach only), rich profile fields (bio/specialty/hourly_rate/certifications/skill_level/racquet/emergency_contact/birthday/preferred_locations) |
+| `profiles` | One row per `auth.users` row (auto-created by `handle_new_user()` trigger) | `role` (student/coach), `coach_id` (student's linked coach, null for coach rows), `invite_code` (coach's own signup code, unique), `paynow_mobile_number` (coach only), `hourly_rate` (coach only, numeric — prices lessons, see §4), rich profile fields (bio/specialty/certifications/skill_level/racquet/emergency_contact/birthday/preferred_locations) |
 | `courts` | Coach-owned venue list, used by clinics only (lessons use free-text `location_text`) | `coach_id` nullable (only table where it is — see §5) |
 | `slots` | A bookable time block. Created explicitly by the coach for clinics; created on-demand by `_create_lesson_booking` for lessons (one slot per lesson booking, `capacity=1`) | `type` (lesson/clinic), `capacity`/`booked_count`, `location_text` (lessons) vs `court_id` (clinics), `meeting_link` |
 | `bookings` | A student's claim on a slot | `status` (pending→confirmed, or →cancelled/completed), `payment_status` (see §6), `package_id`/`package_hours_consumed`/`package_refund_status` (see §7), `cancelled_at`/`cancelled_by` (dashboard metric, set only by `cancel_booking`/`reject_booking`, never `reschedule_booking`) |
@@ -67,22 +67,34 @@ All tables live in `public`. Every coach-owned table carries a denormalized
   `book_lesson_hours` → `_create_lesson_booking` creates the `slots` row
   on demand and the booking in one transaction (advisory-locked per
   `(coach_id, date)` to prevent double-booking races).
+- **Lesson pricing**: `hours × the coach's own profiles.hourly_rate`,
+  falling back to $80 (`LESSON_HOURLY_RATE`) while it's null — computed in
+  `_create_lesson_booking`, mirrored by `AppStore.lessonHourlyRate` for the
+  quoted price. A rate change only affects new requests.
 - **Clinics**: coach pre-creates the slot explicitly (capacity, price,
-  court). Students `book_slot` (direct join) or `join_waitlist` if full;
+  court) — web: "+ Add clinic" on the coach Schedule tab
+  (`CreateClinicDialog`, can add a new court inline). Students `book_slot` (direct join) or `join_waitlist` if full;
   `_promote_from_waitlist` fills a freed spot automatically on cancellation.
 - **Approval**: every booking starts `pending`; the coach `approve_booking`s
   or `reject_booking`s it. `reject_booking` and student-initiated
   `cancel_booking` both free the slot and set `cancelled_at`/`cancelled_by`.
 - **24-hour cancellation rule**: a `pending` booking can always be
   withdrawn. A `confirmed` one can be cancelled free of charge until 24h
-  before the session starts (`isBookingCancellable` in `business.ts` mirrors
-  this client-side; the server doesn't currently re-enforce it on
-  `cancel_booking` — reschedule does check it in `reschedule_booking`).
+  before the session starts — enforced server-side in both `cancel_booking`
+  and `reschedule_booking` (students only; the coach can always cancel),
+  mirrored client-side by `isBookingCancellable`. Slot `date`/`start_time`
+  are Singapore wall-clock time, so the server computes the window
+  `at time zone 'Asia/Singapore'` (not the DB's UTC). `cancel_booking` also
+  refuses an already-cancelled/completed booking (re-cancelling used to
+  double-refund package hours).
 - **Reschedule**: lesson bookings only (clinics have a fixed roster that
   doesn't map onto "move to a different hour" — cancel and rebook
   instead). Same 24h window as cancellation. Pins to the *original*
   booking's `coach_id`, not whatever the student's current coach happens
-  to be (relevant if a future "switch coach" feature is added).
+  to be (relevant if a future "switch coach" feature is added). A
+  package-funded booking stays package-funded: the old booking's hours are
+  credited back and the new one re-consumes from the same package (so the
+  length can change too). Web UI for it is not built yet.
 - **Recurring bookings**: `materialize_recurring_bookings()` (daily cron,
   `pg_cron`) walks every active `recurring_rules` row and ensures a
   booking exists ~14 days out, using the rule's own pinned `coach_id`.
@@ -302,7 +314,9 @@ the moment a 2nd coach exists otherwise), fix `fetchCoachProfile`, add a
   - `npm test` — vitest unit tests for `packages/shared` (`*.test.ts`
     next to the source; time-dependent helpers pin "now" with fake timers).
   - `npm run test:db` — `supabase/tests/integration.sql` against the
-    linked project. Runs in one transaction that **always ends in
+    linked project. `scripts/test-db.sh supabase/migrations/<new>.sql`
+    applies an *unpushed* migration first in the same rolled-back
+    transaction — run that before `supabase db push`. Runs in one transaction that **always ends in
     ROLLBACK**: it inserts throwaway coaches/students into `auth.users`
     (firing the real `handle_new_user`), then impersonates each via
     `request.jwt.claims` + `set local role authenticated`, so RLS and

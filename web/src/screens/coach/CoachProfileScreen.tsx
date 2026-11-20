@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { normalizePayNowMobileNumber } from "@bookmyclass/shared";
+import { LESSON_HOURLY_RATE, normalizePayNowMobileNumber } from "@bookmyclass/shared";
 import { useAppStore } from "../../state/AppStore";
 
 /// Web counterpart to the coach half of the Profile tab in
@@ -17,6 +17,7 @@ export function CoachProfileScreen() {
   const [locationsText, setLocationsText] = useState("");
   const [paynowNumber, setPaynowNumber] = useState("");
   const [paynowError, setPaynowError] = useState<string | null>(null);
+  const [rateError, setRateError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [copyLabel, setCopyLabel] = useState("Copy");
@@ -25,7 +26,7 @@ export function CoachProfileScreen() {
     if (!profile) return;
     setPhone(profile.phone ?? "");
     setSpecialty(profile.specialty ?? "");
-    setHourlyRate(profile.hourly_rate ?? "");
+    setHourlyRate(profile.hourly_rate != null ? String(profile.hourly_rate) : "");
     setBio(profile.bio ?? "");
     setCertsText(profile.certifications.join(", "));
     setLocationsText(profile.preferred_locations.join(", "));
@@ -50,6 +51,14 @@ export function CoachProfileScreen() {
 
   async function onSave() {
     setPaynowError(null);
+    setRateError(null);
+    // Prices every new lesson request server-side, so reject rather than
+    // guess — blank means "use the default rate".
+    const rate = hourlyRate.trim() ? Number(hourlyRate.replace(/[$\s]/g, "")) : null;
+    if (rate !== null && !(Number.isFinite(rate) && rate > 0)) {
+      setRateError("Enter a number of dollars, e.g. 80.");
+      return;
+    }
     let normalizedPaynow: string | null = null;
     if (paynowNumber.trim()) {
       normalizedPaynow = normalizePayNowMobileNumber(paynowNumber);
@@ -63,7 +72,7 @@ export function CoachProfileScreen() {
     const ok = await updateProfile({
       phone: phone || null,
       specialty: specialty || null,
-      hourly_rate: hourlyRate || null,
+      hourly_rate: rate,
       bio: bio || null,
       certifications: splitList(certsText),
       preferred_locations: splitList(locationsText),
@@ -114,8 +123,19 @@ export function CoachProfileScreen() {
             <input className="input" placeholder="e.g. Tennis, junior development" value={specialty} onChange={(e) => setSpecialty(e.target.value)} />
           </div>
           <div className="field">
-            <label>Hourly rate</label>
-            <input className="input" placeholder="e.g. $65 / hour" value={hourlyRate} onChange={(e) => setHourlyRate(e.target.value)} />
+            <label>Lesson rate ($ / hour)</label>
+            <input
+              className="input"
+              inputMode="decimal"
+              placeholder={`Default ${LESSON_HOURLY_RATE}`}
+              value={hourlyRate}
+              onChange={(e) => setHourlyRate(e.target.value)}
+            />
+            {rateError ? (
+              <p style={{ fontSize: 12.5, marginTop: 6, color: "var(--color-danger)" }}>{rateError}</p>
+            ) : (
+              <p className="text-faint" style={{ fontSize: 12.5, marginTop: 6 }}>Applies to new lesson requests; existing bookings keep their price.</p>
+            )}
           </div>
         </div>
 

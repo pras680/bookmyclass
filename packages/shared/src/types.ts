@@ -82,7 +82,9 @@ export interface Profile {
   // preferred_locations applies to both roles.
   bio: string | null;
   specialty: string | null;
-  hourly_rate: string | null;
+  /// Coach's per-hour lesson price; null -> LESSON_HOURLY_RATE fallback
+  /// (mirrors _create_lesson_booking, which is what actually prices it).
+  hourly_rate: number | null;
   certifications: string[];
   preferred_locations: string[];
   skill_level: string | null;

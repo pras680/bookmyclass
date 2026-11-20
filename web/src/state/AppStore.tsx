@@ -98,6 +98,11 @@ interface AppStoreValue {
   cancelPayment: (booking: Booking) => Promise<boolean>;
 
   blockHour: (date: DateOnly, hour: number) => Promise<boolean>;
+  /// Coach-created group session. Times are "HH:MM"; a clinic always needs
+  /// one of the coach's own courts (the slot trigger rejects another
+  /// coach's court).
+  createClinic: (input: { date: DateOnly; startTime: string; endTime: string; courtId: string; capacity: number; price: number }) => Promise<boolean>;
+  createCourt: (name: string, address: string) => Promise<Court | null>;
   unblockHour: (blocked: BlockedHour) => Promise<boolean>;
 
   submitStringingRequest: (racket: string, stringType: string, tension: number, notes: string, readyByDate: DateOnly | null) => Promise<boolean>;
@@ -737,6 +742,43 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     [session, fetchProfile]
   );
 
+  const createClinic = useCallback(
+    async (input: { date: DateOnly; startTime: string; endTime: string; courtId: string; capacity: number; price: number }) => {
+      if (!session?.user.id) return false;
+      const { error } = await supabase.from("slots").insert({
+        coach_id: session.user.id,
+        court_id: input.courtId,
+        date: input.date,
+        start_time: input.startTime,
+        end_time: input.endTime,
+        type: "clinic",
+        capacity: input.capacity,
+        price: input.price,
+      });
+      if (error) {
+        setErrorMessage(`Couldn't create that clinic: ${error.message}`);
+        return false;
+      }
+      await fetchSlots(visibleMonth);
+      return true;
+    },
+    [session, fetchSlots, visibleMonth]
+  );
+
+  const createCourt = useCallback(
+    async (name: string, address: string) => {
+      // coach_id is filled by the courts insert trigger from the acting coach.
+      const { data, error } = await supabase.from("courts").insert({ name, address }).select().single();
+      if (error) {
+        setErrorMessage(`Couldn't add that court: ${error.message}`);
+        return null;
+      }
+      await fetchCourts();
+      return data as Court;
+    },
+    [fetchCourts]
+  );
+
   const createPackagePlan = useCallback(
     async (name: string, numHours: number, price: number) => {
       if (!session?.user.id) return false;
@@ -893,6 +935,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     cancelPayment,
     blockHour,
     unblockHour,
+    createClinic,
+    createCourt,
     submitStringingRequest,
     markStringingPaid,
     markStringingPaymentAwaiting,
@@ -909,7 +953,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     rejectPackageRefund,
     hourAvailability,
     bookableHourRange: BOOKABLE_HOUR_RANGE,
-    lessonHourlyRate: LESSON_HOURLY_RATE,
+    // Same fallback _create_lesson_booking uses server-side, so the quoted
+    // price always matches what the booking row will actually say.
+    lessonHourlyRate: coachProfile?.hourly_rate ?? LESSON_HOURLY_RATE,
   };
 
   return <AppStoreContext.Provider value={value}>{children}</AppStoreContext.Provider>;

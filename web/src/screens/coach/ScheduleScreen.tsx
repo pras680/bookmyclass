@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { dateOnlyFromDate, displayDate, displayTime, slotLocationDisplay, type Booking, type HourAvailability } from "@bookmyclass/shared";
+import { dateOnlyFromDate, displayDate, displayTime, slotLocationDisplay, slotSpotsLabel, type Booking, type HourAvailability } from "@bookmyclass/shared";
 import { useAppStore } from "../../state/AppStore";
+import { CreateClinicDialog } from "../../components/CreateClinicDialog";
 
 /// Web counterpart to the coach half of the Schedule tab in
 /// claude-design/project/BookMyClass App.dc.html. The mock's Schedule tab
@@ -13,6 +14,7 @@ export function CoachScheduleScreen() {
   const store = useAppStore();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [isClinicDialogOpen, setIsClinicDialogOpen] = useState(false);
 
   const days = useMemo(() => {
     const out: Date[] = [];
@@ -85,6 +87,14 @@ export function CoachScheduleScreen() {
     setIsSubmitting(false);
     setMessage("Full day blocked.");
   }
+
+  const clinicSlots = useMemo(
+    () =>
+      store.slots
+        .filter((s) => s.date === selectedDay && s.type === "clinic")
+        .sort((a, b) => a.start_time.localeCompare(b.start_time)),
+    [store.slots, selectedDay]
+  );
 
   const pending = useMemo(() => store.bookings.filter((b) => b.status === "pending"), [store.bookings]);
 
@@ -170,6 +180,30 @@ export function CoachScheduleScreen() {
       </div>
 
       {message && <p className="success-banner" style={{ marginTop: 16 }}>{message}</p>}
+
+      <div className="row-between" style={{ margin: "32px 0 12px", alignItems: "center" }}>
+        <h3 style={{ fontSize: 16 }}>Group clinics on {displayDate(selectedDay)}</h3>
+        <button type="button" className="btn btn-outline" onClick={() => setIsClinicDialogOpen(true)}>
+          + Add clinic
+        </button>
+      </div>
+      {clinicSlots.length === 0 && <p className="text-faint">No clinics scheduled this day.</p>}
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        {clinicSlots.map((slot) => (
+          <div key={slot.id} className="card" style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 16 }}>
+            <div style={{ flex: 1, minWidth: 160 }}>
+              <p style={{ fontWeight: 700, fontSize: 15 }}>
+                {displayTime(slot.start_time)} – {displayTime(slot.end_time)}
+              </p>
+              <p className="text-muted">{slotLocationDisplay(slot) ?? "Group clinic"}</p>
+            </div>
+            <span className={`badge ${slot.booked_count >= slot.capacity ? "badge-coral" : "badge-info"}`}>{slotSpotsLabel(slot)}</span>
+            <span style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: 17 }}>${slot.price}</span>
+          </div>
+        ))}
+      </div>
+
+      {isClinicDialogOpen && <CreateClinicDialog date={selectedDay} onClose={() => setIsClinicDialogOpen(false)} />}
     </>
   );
 }

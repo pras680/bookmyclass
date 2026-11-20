@@ -191,6 +191,56 @@ begin
   perform pg_temp.ok('reject: pending -> cancelled with cancelled_by = coach',
     b2.status = 'cancelled' and b2.cancelled_by = ca);
 
+  -- ── 24h cancellation rule, enforced server-side (§4) ────────────────────
+  perform pg_temp.as_user(a1);
+  -- Book far out, then move the slot to 2h from now (Singapore wall-clock
+  -- time, same as the RPCs read it) so it's inside the window whatever
+  -- time of day the suite runs.
+  b2 := public.book_lesson_hours(d + 8, 8, 1, 'Soon court');
+  perform pg_temp.as_user(ca);
+  perform public.approve_booking(b2.id);
+  perform pg_temp.as_admin();
+  update public.slots
+    set date = (now() at time zone 'Asia/Singapore' + interval '2 hours')::date,
+        start_time = date_trunc('hour', now() at time zone 'Asia/Singapore' + interval '2 hours')::time,
+        end_time = date_trunc('hour', now() at time zone 'Asia/Singapore' + interval '3 hours')::time
+    where id = b2.slot_id;
+  perform pg_temp.as_user(a1);
+  perform pg_temp.err('24h: student cannot cancel a confirmed booking within 24h',
+    format('select public.cancel_booking(%L)', b2.id), '%within 24 hours%');
+  perform pg_temp.err('24h: student cannot reschedule within 24h',
+    format('select public.reschedule_booking(%L, %L, 9, 1, null)', b2.id, d + 6), '%within 24 hours%');
+  perform pg_temp.as_user(ca);
+  b2 := public.cancel_booking(b2.id);
+  perform pg_temp.ok('24h: coach can still cancel inside the window', b2.status = 'cancelled');
+  perform pg_temp.err('cancel: an already-cancelled booking cannot be cancelled again',
+    format('select public.cancel_booking(%L)', b2.id), '%pending or confirmed%');
+  perform pg_temp.as_user(a1);
+  b2 := public.book_lesson_hours(d + 8, 9, 1, 'Soon court');
+  perform pg_temp.as_admin();
+  update public.slots
+    set date = (now() at time zone 'Asia/Singapore' + interval '2 hours')::date,
+        start_time = date_trunc('hour', now() at time zone 'Asia/Singapore' + interval '2 hours')::time,
+        end_time = date_trunc('hour', now() at time zone 'Asia/Singapore' + interval '3 hours')::time
+    where id = b2.slot_id;
+  perform pg_temp.as_user(a1);
+  b2 := public.cancel_booking(b2.id);
+  perform pg_temp.ok('24h: pending request can be withdrawn inside the window', b2.status = 'cancelled');
+
+  -- ── Per-coach pricing ──────────────────────────────────────────────────
+  perform pg_temp.as_user(ca);
+  update public.profiles set hourly_rate = 95 where id = ca;
+  perform pg_temp.as_user(a1);
+  b2 := public.book_lesson_hours(d + 6, 9, 2, 'Rate court');
+  perform pg_temp.ok('pricing: lesson priced from coach''s own hourly_rate', b2.price = 190, 'price=' || b2.price);
+  perform pg_temp.as_user(b1);
+  b2 := public.book_lesson_hours(d + 6, 9, 1, 'Rate court');
+  perform pg_temp.ok('pricing: coach with no rate falls back to $80', b2.price = 80, 'price=' || b2.price);
+  perform pg_temp.as_user(ca);
+  perform pg_temp.err('pricing: hourly_rate must be positive',
+    format('update public.profiles set hourly_rate = 0 where id = %L', ca), '%hourly_rate_positive%');
+  update public.profiles set hourly_rate = null where id = ca;
+
   -- ── Package hours (§7) ──────────────────────────────────────────────────
   insert into public.package_plans (coach_id, name, num_hours, price) values (ca, 'IT 4-pack', 4, 300) returning id into v_plan;
   perform pg_temp.as_user(b1);
@@ -243,6 +293,15 @@ begin
   perform public.reject_package_refund(b2.id);
   select remaining_hours into v_hours from public.student_packages where id = v_pkg;
   perform pg_temp.ok('package: rejected refund keeps hour spent', v_hours = 3, 'remaining=' || v_hours);
+
+  perform pg_temp.as_user(a1);
+  b2 := public.book_lesson_hours(d + 7, 10, 1, 'Pkg court', p_package_id := v_pkg);
+  b2 := public.reschedule_booking(b2.id, d + 7, 12, 2, null);
+  select remaining_hours into v_hours from public.student_packages where id = v_pkg;
+  perform pg_temp.ok('reschedule: package booking stays package-funded ($0), hours re-consumed for new length',
+    b2.package_id = v_pkg and b2.price = 0 and b2.package_hours_consumed = 2 and v_hours = 1, 'remaining=' || v_hours);
+  perform public.cancel_booking(b2.id);
+  perform pg_temp.as_user(ca);
 
   -- ── Clinics + waitlist (§4) ─────────────────────────────────────────────
   insert into public.courts (name, address) values ('IT Court', 'Test address') returning id into v_clinic;
