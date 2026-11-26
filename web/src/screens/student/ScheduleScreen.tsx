@@ -126,7 +126,7 @@ export function StudentScheduleScreen() {
     }
   }
 
-  const clinicSlots = useMemo(() => store.slots.filter((s) => s.date === selectedDay && s.type === "clinic"), [store.slots, selectedDay]);
+  const clinicSlots = useMemo(() => store.slots.filter((s) => s.date === selectedDay && s.type === "clinic" && !s.cancelled_at), [store.slots, selectedDay]);
 
   async function joinClinic(slot: Slot) {
     setIsSubmitting(true);

@@ -7,6 +7,7 @@
 import type {
   Booking,
   BlockedHour,
+  BusyHour,
   DateOnly,
   HourAvailability,
   PaymentStatus,
@@ -132,6 +133,21 @@ export function bookingsExcludingReschedule(bookings: Booking[], booking: Pick<B
   return bookings.filter((b) => b.id !== booking.id && b.rescheduled_from !== booking.id);
 }
 
+/// coach_busy_hours rows as booking-shaped occupancy, so hourOccupancy can
+/// count other students' lessons the caller can't read directly. Rows for
+/// `excludeBookingIds` (a reschedule's own original/request) are dropped.
+export function busyHoursAsOccupancy(
+  busyHours: BusyHour[],
+  excludeBookingIds: string[] = []
+): Pick<Booking, "status" | "slot">[] {
+  return busyHours
+    .filter((h) => !(h.booking_id && excludeBookingIds.includes(h.booking_id)))
+    .map((h) => ({
+      status: "confirmed" as const,
+      slot: { date: h.date, start_time: h.start_time, end_time: h.end_time, type: "lesson" } as Slot,
+    }));
+}
+
 /// The open reschedule request for an original booking, if any.
 export function openRescheduleRequest(bookings: Booking[], original: Pick<Booking, "id">): Booking | null {
   return bookings.find((b) => b.rescheduled_from === original.id && b.status === "pending") ?? null;
@@ -175,15 +191,16 @@ export function hourOccupancy(
   hour: number,
   bookings: Pick<Booking, "status" | "slot">[],
   blockedHours: Pick<BlockedHour, "date" | "start_hour">[],
-  options?: { clinicSlots?: Pick<Slot, "date" | "start_time" | "end_time" | "type">[] }
+  options?: { clinicSlots?: (Pick<Slot, "date" | "start_time" | "end_time" | "type"> & Partial<Pick<Slot, "cancelled_at">>)[] }
 ): "booked" | "blocked" | "open" {
   // A pending request already reserved this hour server-side
   // (book_lesson_hours increments booked_count immediately), so it must
   // show as unavailable here too.
   const bookedHere = bookings.some((booking) => {
     const slot = booking.slot;
+    // completed still occupied that hour (week utilization counts it).
     if (
-      !(booking.status === "pending" || booking.status === "confirmed") ||
+      !(booking.status === "pending" || booking.status === "confirmed" || booking.status === "completed") ||
       !slot ||
       slot.type !== "lesson" ||
       slot.date !== date
@@ -202,7 +219,7 @@ export function hourOccupancy(
   // well as computeWeekUtilization. Any overlap counts, including a
   // half-hour (an 18:00–19:30 clinic occupies the 7 PM hour).
   const clinicHere = options?.clinicSlots?.some((slot) => {
-    if (slot.type !== "clinic" || slot.date !== date) return false;
+    if (slot.type !== "clinic" || slot.date !== date || slot.cancelled_at) return false;
     return secondsSinceMidnight(slot.start_time) < (hour + 1) * 3600 && secondsSinceMidnight(slot.end_time) > hour * 3600;
   });
   if (clinicHere) return "booked";
@@ -219,7 +236,7 @@ export function hourAvailability(
   hour: number,
   bookings: Pick<Booking, "status" | "slot">[],
   blockedHours: Pick<BlockedHour, "date" | "start_hour">[],
-  options?: { clinicSlots?: Pick<Slot, "date" | "start_time" | "end_time" | "type">[] }
+  options?: { clinicSlots?: (Pick<Slot, "date" | "start_time" | "end_time" | "type"> & Partial<Pick<Slot, "cancelled_at">>)[] }
 ): HourAvailability {
   const candidateStart = new Date(asLocalDate(date).getTime() + hour * 3600 * 1000);
   if (candidateStart < new Date()) return "past";

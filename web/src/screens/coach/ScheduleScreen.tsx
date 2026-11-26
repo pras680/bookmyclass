@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { dateOnlyFromDate, displayDate, displayTime, slotLocationDisplay, slotSpotsLabel, type Booking, type HourAvailability } from "@bookmyclass/shared";
+import { dateOnlyFromDate, displayDate, displayTime, slotLocationDisplay, slotSpotsLabel, type Booking, type HourAvailability, type Slot } from "@bookmyclass/shared";
 import { useAppStore } from "../../state/AppStore";
 import { CreateClinicDialog } from "../../components/CreateClinicDialog";
 
@@ -15,6 +15,8 @@ export function CoachScheduleScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [isClinicDialogOpen, setIsClinicDialogOpen] = useState(false);
+  const [editingClinic, setEditingClinic] = useState<Slot | null>(null);
+  const [cancellingClinic, setCancellingClinic] = useState<Slot | null>(null);
 
   const days = useMemo(() => {
     const out: Date[] = [];
@@ -91,7 +93,7 @@ export function CoachScheduleScreen() {
   const clinicSlots = useMemo(
     () =>
       store.slots
-        .filter((s) => s.date === selectedDay && s.type === "clinic")
+        .filter((s) => s.date === selectedDay && s.type === "clinic" && !s.cancelled_at)
         .sort((a, b) => a.start_time.localeCompare(b.start_time)),
     [store.slots, selectedDay]
   );
@@ -210,11 +212,50 @@ export function CoachScheduleScreen() {
             </div>
             <span className={`badge ${slot.booked_count >= slot.capacity ? "badge-coral" : "badge-info"}`}>{slotSpotsLabel(slot)}</span>
             <span style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: 17 }}>${slot.price}</span>
+            <div className="row-wrap" style={{ flexBasis: "100%" }}>
+              <button type="button" className="btn btn-outline" disabled={isSubmitting} onClick={() => setEditingClinic(slot)}>
+                Edit
+              </button>
+              <button type="button" className="btn btn-danger-outline" disabled={isSubmitting} onClick={() => setCancellingClinic(slot)}>
+                Cancel clinic
+              </button>
+            </div>
           </div>
         ))}
       </div>
 
       {isClinicDialogOpen && <CreateClinicDialog date={selectedDay} onClose={() => setIsClinicDialogOpen(false)} />}
+      {editingClinic && <CreateClinicDialog date={selectedDay} slot={editingClinic} onClose={() => setEditingClinic(null)} />}
+      {cancellingClinic && (
+        <div className="dialog-backdrop" onClick={() => setCancellingClinic(null)}>
+          <div className="dialog" role="alertdialog" aria-label="Cancel clinic" onClick={(e) => e.stopPropagation()}>
+            <p style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: 19 }}>Cancel this clinic?</p>
+            <p className="text-muted" style={{ marginTop: 8 }}>
+              {displayDate(cancellingClinic.date)} · {displayTime(cancellingClinic.start_time)}
+              {cancellingClinic.booked_count > 0
+                ? ` — ${cancellingClinic.booked_count} booked player${cancellingClinic.booked_count > 1 ? "s" : ""} will be told it's off. Sort out any payments with them directly.`
+                : " — nobody has booked it yet."}
+            </p>
+            <button
+              type="button"
+              className="btn btn-danger-outline btn-block"
+              style={{ marginTop: 18, padding: 12 }}
+              disabled={isSubmitting}
+              onClick={async () => {
+                setIsSubmitting(true);
+                const ok = await store.cancelClinic(cancellingClinic);
+                setIsSubmitting(false);
+                if (ok) setCancellingClinic(null);
+              }}
+            >
+              Cancel clinic
+            </button>
+            <button type="button" className="btn btn-outline btn-block" style={{ marginTop: 8, padding: 11 }} onClick={() => setCancellingClinic(null)}>
+              Keep it
+            </button>
+          </div>
+        </div>
+      )}
     </>
   );
 }

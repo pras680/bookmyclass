@@ -24,7 +24,7 @@ export function CoachHomeScreen({ onNavigate }: { onNavigate: (tab: "Schedule") 
       computeWeekUtilization({
         weekStart,
         bookings,
-        clinicSlots: weekSlots.filter((s) => s.type === "clinic"),
+        clinicSlots: weekSlots.filter((s) => s.type === "clinic" && !s.cancelled_at),
         blockedHours: weekBlockedHours,
       }),
     [weekStart, bookings, weekSlots, weekBlockedHours]
@@ -43,7 +43,7 @@ export function CoachHomeScreen({ onNavigate }: { onNavigate: (tab: "Schedule") 
   const todaysSessions = useMemo(
     () =>
       bookings
-        .filter((b) => b.status === "confirmed" && b.slot?.date === today)
+        .filter((b) => (b.status === "confirmed" || b.status === "completed") && b.slot?.date === today)
         .sort((a, b) => (a.slot?.start_time ?? "").localeCompare(b.slot?.start_time ?? "")),
     [bookings, today]
   );

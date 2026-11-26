@@ -12,6 +12,7 @@ import {
   isBookingReschedulable,
   isPackageUsable,
   bookingsExcludingReschedule,
+  busyHoursAsOccupancy,
   openRescheduleRequest,
   isSessionOver,
   nextStringingStatus,
@@ -174,6 +175,26 @@ describe("hour availability", () => {
     expect(hourOccupancy("2026-08-20", 19, [], [], { clinicSlots: [clinic] })).toBe("booked");
     expect(hourOccupancy("2026-08-20", 17, [], [], { clinicSlots: [clinic] })).toBe("open");
     expect(hourOccupancy("2026-08-20", 20, [], [], { clinicSlots: [clinic] })).toBe("open");
+  });
+
+  it("a cancelled clinic occupies nothing", () => {
+    const clinic = slot({ type: "clinic", capacity: 6, date: "2026-08-20", start_time: "18:00:00", end_time: "19:00:00", cancelled_at: "2026-08-19T01:00:00Z" });
+    expect(hourOccupancy("2026-08-20", 18, [], [], { clinicSlots: [clinic] })).toBe("open");
+  });
+
+  it("completed sessions still count as occupied", () => {
+    const done = booking("completed", { date: "2026-08-17", start_time: "10:00:00", end_time: "11:00:00" });
+    expect(hourOccupancy("2026-08-17", 10, [done], [])).toBe("booked");
+  });
+
+  it("classmates' busy hours block the grid; a reschedule's own hours don't", () => {
+    const busy = [
+      { date: "2026-08-20", start_time: "09:00:00", end_time: "10:00:00", booking_id: null },
+      { date: "2026-08-20", start_time: "14:00:00", end_time: "16:00:00", booking_id: "mine" },
+    ];
+    expect(hourOccupancy("2026-08-20", 9, busyHoursAsOccupancy(busy), [])).toBe("booked");
+    expect(hourOccupancy("2026-08-20", 15, busyHoursAsOccupancy(busy), [])).toBe("booked");
+    expect(hourOccupancy("2026-08-20", 15, busyHoursAsOccupancy(busy, ["mine"]), [])).toBe("open");
   });
 
   it("blocked hours report blocked", () => {

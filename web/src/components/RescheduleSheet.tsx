@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   bookingsExcludingReschedule,
+  busyHoursAsOccupancy,
   dateOnlyFromDate,
   displayDate,
   displayTime,
@@ -62,7 +63,13 @@ export function RescheduleSheet({ booking, onClose }: { booking: Booking; onClos
 
   // The original's (and its open request's) hours are free to pick —
   // the server ignores the booking being moved when checking conflicts.
-  const otherBookings = useMemo(() => bookingsExcludingReschedule(store.bookings, original), [store.bookings, original]);
+  const otherBookings = useMemo(
+    () => [
+      ...bookingsExcludingReschedule(store.bookings, original),
+      ...busyHoursAsOccupancy(store.busyHours, [original.id, ...(openRequest ? [openRequest.id] : [])]),
+    ],
+    [store.bookings, store.busyHours, original, openRequest]
+  );
 
   // Package hours available to the new time: what's left, plus whatever
   // gets handed back first (an open request is withdrawn; a pending

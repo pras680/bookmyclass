@@ -467,6 +467,88 @@ begin
     exists (select 1 from public.bookings where slot_id = v_clinic and student_id = a2 and status = 'pending')
     and not exists (select 1 from public.waitlist_entries where slot_id = v_clinic));
 
+  -- ── Edit / cancel a clinic ─────────────────────────────────────────────
+  perform pg_temp.as_user(a1);
+  perform public.join_waitlist(v_clinic);
+  perform pg_temp.as_user(cb);
+  perform pg_temp.err('clinic edit: other coach cannot edit',
+    format('select public.update_clinic(%L, %L, %L, %L, 4, 30, null)', v_clinic, d + 5, '17:00', '18:30'), '%Clinic not found%');
+  perform pg_temp.err('clinic cancel: other coach cannot cancel', format('select public.cancel_clinic(%L)', v_clinic), '%Clinic not found%');
+  perform pg_temp.as_user(ca);
+  perform public.update_clinic(v_clinic, d + 5, '17:00', '18:30', 2, 30,
+    (select court_id from public.slots where id = v_clinic));
+  perform pg_temp.ok('clinic edit: more room promotes from the waitlist',
+    exists (select 1 from public.bookings where slot_id = v_clinic and student_id = a1 and status = 'pending')
+    and (select booked_count from public.slots where id = v_clinic) = 2);
+  perform pg_temp.as_user(a2);
+  perform pg_temp.ok('clinic edit: booked students told about the new time',
+    exists (select 1 from public.notifications n join public.bookings bk on bk.id = n.booking_id
+            where bk.slot_id = v_clinic and n.user_id = a2 and n.title = 'Clinic changed'));
+  perform pg_temp.as_user(a1);
+  b := public.book_lesson_hours(d + 5, 20, 1, 'Private place');
+  perform pg_temp.as_user(ca);
+  perform pg_temp.err('clinic edit: cannot move it over a booked lesson',
+    format('select public.update_clinic(%L, %L, %L, %L, 2, 30, (select court_id from public.slots where id = %L))',
+      v_clinic, d + 5, '19:00', '20:30', v_clinic), '%overlaps a private lesson%');
+
+  -- ── Students: occupancy without other students' details ─────────────────
+  perform pg_temp.as_user(a2);
+  perform pg_temp.ok('privacy: student cannot read a classmate''s lesson slot (location)',
+    not exists (select 1 from public.slots where id = b.slot_id));
+  perform pg_temp.ok('privacy: student still sees their coach''s clinics',
+    exists (select 1 from public.slots where id = v_clinic));
+  perform pg_temp.ok('busy hours: classmate''s lesson shows as busy, anonymously',
+    exists (select 1 from public.coach_busy_hours(d, d + 30) bh
+            where bh.date = d + 5 and bh.start_time = '20:00' and bh.booking_id is null));
+  perform pg_temp.as_user(a1);
+  perform pg_temp.ok('busy hours: own booking identified (for reschedule)',
+    exists (select 1 from public.coach_busy_hours(d, d + 30) bh where bh.booking_id = b.id));
+  perform pg_temp.ok('privacy: student still reads own lesson slot',
+    exists (select 1 from public.slots where id = b.slot_id));
+  perform pg_temp.as_user(b1);
+  perform pg_temp.ok('busy hours: scoped to the caller''s own coach',
+    not exists (select 1 from public.coach_busy_hours(d, d + 30) bh where bh.date = d + 5 and bh.start_time = '20:00'));
+
+  perform pg_temp.as_user(ca);
+  perform public.cancel_clinic(v_clinic);
+  perform pg_temp.ok('clinic cancel: every booking cancelled by the coach, clinic marked cancelled',
+    not exists (select 1 from public.bookings where slot_id = v_clinic and status in ('pending', 'confirmed'))
+    and (select count(*) from public.bookings where slot_id = v_clinic and cancelled_by = ca) = 2
+    and (select cancelled_at is not null and booked_count = 0 from public.slots where id = v_clinic));
+  perform pg_temp.as_user(a1);
+  perform pg_temp.ok('clinic cancel: students notified',
+    exists (select 1 from public.notifications where user_id = a1 and title = 'Clinic cancelled'));
+  perform pg_temp.err('clinic cancel: cannot book a cancelled clinic', format('select public.book_slot(%L)', v_clinic), '%cancelled%');
+  b2 := public.book_lesson_hours(d + 5, 17, 1, 'Freed by cancel');
+  perform pg_temp.ok('clinic cancel: its hours are free for lessons again', b2.status = 'pending');
+  perform pg_temp.as_user(ca);
+  insert into public.slots (coach_id, court_id, date, start_time, end_time, type, capacity, price)
+    values (ca, (select court_id from public.slots where id = v_clinic), d + 5, '08:00', '09:00', 'clinic', 4, 30)
+    returning id into v_text;
+  perform public.cancel_clinic(v_text::uuid);
+  perform pg_temp.ok('clinic cancel: a never-booked clinic is simply removed',
+    not exists (select 1 from public.slots where id = v_text::uuid));
+
+  -- ── Completion of past sessions ─────────────────────────────────────────
+  perform pg_temp.as_user(a1);
+  b := public.book_lesson_hours(d + 16, 9, 1, 'Past court');
+  b2 := public.book_lesson_hours(d + 16, 11, 1, 'Past court');
+  perform pg_temp.as_user(ca);
+  perform public.approve_booking(b.id);
+  perform pg_temp.as_admin();
+  update public.slots set date = current_date - 1 where id in (b.slot_id, b2.slot_id);
+  perform public.complete_past_bookings();
+  perform pg_temp.ok('completion: an ended confirmed session becomes completed',
+    (select status from public.bookings where id = b.id) = 'completed');
+  perform pg_temp.ok('completion: an unapproved past request is left pending',
+    (select status from public.bookings where id = b2.id) = 'pending');
+  perform pg_temp.as_user(a1);
+  perform pg_temp.err('completion: a completed session cannot be cancelled', format('select public.cancel_booking(%L)', b.id), '%pending or confirmed%');
+  b := public.mark_payment_awaiting(b.id);
+  perform pg_temp.ok('completion: payment can still be reported on a completed session', b.payment_status = 'awaiting_confirmation');
+  perform pg_temp.err('security: complete_past_bookings not callable by clients', 'select public.complete_past_bookings()', '%permission denied%');
+  perform pg_temp.as_user(ca);
+
   -- ── Stringing (§6) ──────────────────────────────────────────────────────
   perform pg_temp.as_user(a1);
   insert into public.stringing_jobs (student_id, coach_id, racket, string_type, tension, price)

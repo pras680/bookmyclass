@@ -25,7 +25,7 @@ export function StudentHomeScreen({ onNavigate }: { onNavigate: (tab: "Schedule"
   const sessionsPerDay = useMemo(() => {
     const counts = new Map<string, number>();
     for (const b of store.bookings) {
-      if ((b.status === "pending" || b.status === "confirmed") && b.slot) {
+      if ((b.status === "pending" || b.status === "confirmed" || b.status === "completed") && b.slot) {
         counts.set(b.slot.date, (counts.get(b.slot.date) ?? 0) + 1);
       }
     }

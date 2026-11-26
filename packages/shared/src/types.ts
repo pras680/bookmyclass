@@ -142,7 +142,20 @@ export interface Slot {
   /// only). Null for clinics, which use `court` instead.
   location_text: string | null;
   meeting_link: string | null;
+  /// Clinics only: set by cancel_clinic (a clinic that has bookings is
+  /// kept, not deleted). Cancelled clinics occupy nothing.
+  cancelled_at: string | null;
   court?: Court | null;
+}
+
+/// One row of coach_busy_hours(): an occupied private-lesson time for the
+/// caller's coach, with no student or location attached. `booking_id` is
+/// set only for the caller's own bookings.
+export interface BusyHour {
+  date: DateOnly;
+  start_time: TimeString;
+  end_time: TimeString;
+  booking_id: string | null;
 }
 
 export interface Booking {

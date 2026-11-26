@@ -5,7 +5,7 @@
 // Param keys are snake_case because that's what supabase-js sends straight
 // through to Postgres's named arguments — no key-casing translation layer
 // like the iOS client's encoder.
-import type { Booking, StringingJob, StudentPackage, WaitlistEntry } from "./types.js";
+import type { Booking, BusyHour, Slot, StringingJob, StudentPackage, WaitlistEntry } from "./types.js";
 
 export interface RpcSignatures {
   book_slot: {
@@ -36,6 +36,26 @@ export interface RpcSignatures {
   cancel_booking: {
     params: { p_booking_id: string };
     returns: Booking;
+  };
+  coach_busy_hours: {
+    params: { p_from: string; p_to: string };
+    returns: BusyHour[];
+  };
+  update_clinic: {
+    params: {
+      p_slot_id: string;
+      p_date: string;
+      p_start_time: string;
+      p_end_time: string;
+      p_capacity: number;
+      p_price: number;
+      p_court_id: string | null;
+    };
+    returns: Slot;
+  };
+  cancel_clinic: {
+    params: { p_slot_id: string };
+    returns: void;
   };
   dismiss_reschedule_decline: {
     params: { p_booking_id: string };

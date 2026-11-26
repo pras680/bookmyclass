@@ -46,7 +46,7 @@ All tables live in `public`. Every coach-owned table carries a denormalized
 |---|---|---|
 | `profiles` | One row per `auth.users` row (auto-created by `handle_new_user()` trigger) | `role` (student/coach), `coach_id` (student's linked coach, null for coach rows), `invite_code` (coach's own signup code, unique), `paynow_mobile_number` (coach only), `hourly_rate` (coach only, numeric — prices lessons, see §4), rich profile fields (bio/specialty/certifications/skill_level/racquet/emergency_contact/birthday/preferred_locations) |
 | `courts` | Coach-owned venue list, used by clinics only (lessons use free-text `location_text`) | `coach_id` nullable (only table where it is — see §5) |
-| `slots` | A bookable time block. Created explicitly by the coach for clinics; created on-demand by `_create_lesson_booking` for lessons (one slot per lesson booking, `capacity=1`) | `type` (lesson/clinic), `capacity`/`booked_count`, `location_text` (lessons) vs `court_id` (clinics), `meeting_link` |
+| `slots` | A bookable time block. Created explicitly by the coach for clinics; created on-demand by `_create_lesson_booking` for lessons (one slot per lesson booking, `capacity=1`) | `type` (lesson/clinic), `capacity`/`booked_count`, `location_text` (lessons) vs `court_id` (clinics), `meeting_link`, `cancelled_at` (clinics, set by `cancel_clinic`). **Students read only their coach's clinics + their own lesson slots** (other students' `location_text` is private) |
 | `bookings` | A student's claim on a slot | `status` (pending→confirmed, or →cancelled/completed), `payment_status` (see §6), `package_id`/`package_hours_consumed`/`package_refund_status` (see §7), `cancelled_at`/`cancelled_by` (dashboard metric, set only by `cancel_booking`/`reject_booking`, never by a reschedule), `rescheduled_from` (on a reschedule request → the original) / `reschedule_status` (on the original: pending/declined, see §4) |
 | `blocked_hours` | Coach manually marks an hour unavailable (no booking row created) | unique `(coach_id, date, start_hour)` |
 | `recurring_rules` | "Make it weekly" — materialized into real bookings by a daily cron | `day_of_week` (0=Sun, Postgres `dow` convention), pinned `coach_id` (never re-derived at materialization time) |
@@ -64,7 +64,14 @@ All tables live in `public`. Every coach-owned table carries a denormalized
   every hour in `BOOKABLE_HOUR_RANGE` (8am–10pm) is open by default, minus
   any hour covered by a pending/confirmed lesson booking, any of the
   coach's clinic slots (any overlap — an 18:00–19:30 clinic takes the 7 PM
-  hour), or a `blocked_hours` row. A student picks one or more **contiguous** hours;
+  hour), or a `blocked_hours` row. A student can't read classmates'
+  bookings or lesson slots, so the web grid gets every occupied lesson
+  time from **`coach_busy_hours(from, to)`** (times only; `booking_id` set
+  only for the caller's own rows, so a reschedule can free its own hours)
+  — `AppStore.busyHours`, merged in via `busyHoursAsOccupancy`. Schedule
+  data is fetched for the visible month **widened to today+15 days**, so a
+  day-chip window crossing a month end still has clinics/blocked hours.
+  A student picks one or more **contiguous** hours;
   `book_lesson_hours` → `_create_lesson_booking` creates the `slots` row
   on demand and the booking in one transaction (advisory-locked per
   `(coach_id, date)` to prevent double-booking races).
@@ -79,7 +86,14 @@ All tables live in `public`. Every coach-owned table carries a denormalized
   a clinic, and the `_check_clinic_overlap` slots trigger refuses a clinic
   over a pending/confirmed lesson or another clinic (same advisory lock
   key as lesson booking, so the two checks can't race). Blocked hours
-  don't stop a clinic — the coach blocked them. Students `book_slot` (direct join) or `join_waitlist` if full;
+  don't stop a clinic — the coach blocked them. **Edit**: `update_clinic`
+  (capacity can't drop below `booked_count`; booked students notified if
+  date/time/court changes; extra capacity promotes from the waitlist).
+  **Cancel**: `cancel_clinic` cancels every booking (counted as
+  cancellations, notifies each student, payments settled offline),
+  clears the waitlist and sets `slots.cancelled_at`; a never-booked
+  clinic is just deleted. Cancelled clinics block nothing and can't be
+  booked/waitlisted. Students `book_slot` (direct join) or `join_waitlist` if full;
   `_promote_from_waitlist` fills a freed spot automatically on cancellation.
 - **Approval**: every booking starts `pending`; the coach `approve_booking`s
   or `reject_booking`s it. `reject_booking` and student-initiated
@@ -116,6 +130,11 @@ All tables live in `public`. Every coach-owned table carries a denormalized
   - Package-funded: the request holds its own hours from the same
     package while pending (so the package needs enough free hours —
     the sheet caps the length), refunded on decline/withdraw.
+- **Completion**: `complete_past_bookings()` (hourly `pg_cron`,
+  `complete-past-bookings`) moves `confirmed` bookings whose slot has
+  ended (Singapore time) to `completed`. Unapproved `pending` ones are
+  left alone. Anything listing "this week's/today's sessions" must treat
+  `completed` like `confirmed` (`hourOccupancy` does).
 - **Recurring bookings**: `materialize_recurring_bookings()` (daily cron,
   `pg_cron`) walks every active `recurring_rules` row and ensures a
   booking exists ~14 days out, using the rule's own pinned `coach_id`.
@@ -167,7 +186,8 @@ Added because the app originally hard-assumed exactly one coach
   insert to `queued`/`unpaid`/$45. Before this a student could mark their
   own bookings paid or grant themselves a paid package via PostgREST.
   Internal helpers (`_create_lesson_booking`, `_promote_from_waitlist`,
-  `_withdraw_reschedule_request`, `materialize_recurring_bookings`) have
+  `_withdraw_reschedule_request`, `materialize_recurring_bookings`,
+  `complete_past_bookings`) have
   EXECUTE revoked from `public`/`anon`/`authenticated` — Postgres grants
   EXECUTE to PUBLIC by default, so **revoke on every new internal
   SECURITY DEFINER function** (and re-revoke after a drop/create).

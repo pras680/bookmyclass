@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Session } from "@supabase/supabase-js";
 import {
   dateOnlyFromDate,
+  busyHoursAsOccupancy,
   hourAvailability as computeHourAvailability,
   nextStringingStatus,
   weekRange,
@@ -10,6 +11,7 @@ import {
   type AppNotification,
   type BlockedHour,
   type Booking,
+  type BusyHour,
   type Court,
   type DateOnly,
   type HourAvailability,
@@ -38,6 +40,9 @@ interface AppStoreValue {
 
   courts: Court[];
   slots: Slot[];
+  /// Every occupied lesson time for the coach (coach_busy_hours) — the
+  /// only way a student sees classmates' bookings.
+  busyHours: BusyHour[];
   bookings: Booking[];
   blockedHours: BlockedHour[];
   notifications: AppNotification[];
@@ -109,6 +114,10 @@ interface AppStoreValue {
   /// coach's court).
   createClinic: (input: { date: DateOnly; startTime: string; endTime: string; courtId: string; capacity: number; price: number }) => Promise<boolean>;
   createCourt: (name: string, address: string) => Promise<Court | null>;
+  updateClinic: (slot: Slot, input: { date: DateOnly; startTime: string; endTime: string; courtId: string; capacity: number; price: number }) => Promise<boolean>;
+  /// Cancels every booking on it and notifies those students; a clinic
+  /// nobody ever booked is just deleted.
+  cancelClinic: (slot: Slot) => Promise<boolean>;
   unblockHour: (blocked: BlockedHour) => Promise<boolean>;
 
   submitStringingRequest: (racket: string, stringType: string, tension: number, notes: string, readyByDate: DateOnly | null) => Promise<boolean>;
@@ -136,10 +145,21 @@ interface AppStoreValue {
 
 const AppStoreContext = createContext<AppStoreValue | null>(null);
 
+/// The visible month, widened to always cover today through the next 15
+/// days — the Schedule day chips and the reschedule sheet pick from that
+/// window, which can cross into next month (it used to miss next month's
+/// clinics and blocked hours entirely).
 function monthRange(containing: Date): { start: Date; end: Date } {
-  const start = new Date(containing.getFullYear(), containing.getMonth(), 1);
-  const end = new Date(containing.getFullYear(), containing.getMonth() + 1, 1);
-  return { start, end };
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const horizon = new Date(today);
+  horizon.setDate(today.getDate() + 15);
+  const monthStart = new Date(containing.getFullYear(), containing.getMonth(), 1);
+  const monthEnd = new Date(containing.getFullYear(), containing.getMonth() + 1, 1);
+  return {
+    start: monthStart < today ? monthStart : today,
+    end: monthEnd > horizon ? monthEnd : horizon,
+  };
 }
 
 export function AppStoreProvider({ children }: { children: ReactNode }) {
@@ -151,6 +171,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   const [courts, setCourts] = useState<Court[]>([]);
   const [slots, setSlots] = useState<Slot[]>([]);
+  const [busyHours, setBusyHours] = useState<BusyHour[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [blockedHours, setBlockedHours] = useState<BlockedHour[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
@@ -243,10 +264,19 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     return (data ?? []) as BlockedHour[];
   }, []);
 
+  // Slots plus busy hours: a student can read only their own lesson slots
+  // (see the busy-hours migration), so other students' lessons come from
+  // coach_busy_hours — times only, no who/where.
   const fetchSlots = useCallback(
     async (month: Date) => {
       const { start, end } = monthRange(month);
-      setSlots(await querySlotsInRange(start, end));
+      const [slotRows, busy] = await Promise.all([
+        querySlotsInRange(start, end),
+        supabase.rpc("coach_busy_hours", { p_from: dateOnlyFromDate(start), p_to: dateOnlyFromDate(end) }),
+      ]);
+      setSlots(slotRows);
+      if (busy.error) setErrorMessage(`Couldn't load availability: ${busy.error.message}`);
+      else setBusyHours((busy.data ?? []) as BusyHour[]);
     },
     [querySlotsInRange]
   );
@@ -803,6 +833,40 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     [session, fetchSlots, visibleMonth]
   );
 
+  const updateClinic = useCallback(
+    async (slot: Slot, input: { date: DateOnly; startTime: string; endTime: string; courtId: string; capacity: number; price: number }) => {
+      const { error } = await supabase.rpc("update_clinic", {
+        p_slot_id: slot.id,
+        p_date: input.date,
+        p_start_time: input.startTime,
+        p_end_time: input.endTime,
+        p_capacity: input.capacity,
+        p_price: input.price,
+        p_court_id: input.courtId,
+      });
+      if (error) {
+        setErrorMessage(`Couldn't update that clinic: ${error.message}`);
+        return false;
+      }
+      await Promise.all([fetchSlots(visibleMonth), fetchBookings()]);
+      return true;
+    },
+    [fetchSlots, fetchBookings, visibleMonth]
+  );
+
+  const cancelClinic = useCallback(
+    async (slot: Slot) => {
+      const { error } = await supabase.rpc("cancel_clinic", { p_slot_id: slot.id });
+      if (error) {
+        setErrorMessage(`Couldn't cancel that clinic: ${error.message}`);
+        return false;
+      }
+      await Promise.all([fetchSlots(visibleMonth), fetchBookings()]);
+      return true;
+    },
+    [fetchSlots, fetchBookings, visibleMonth]
+  );
+
   const createCourt = useCallback(
     async (name: string, address: string) => {
       // coach_id is filled by the courts insert trigger from the acting coach.
@@ -925,8 +989,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const hourAvailability = useCallback(
     // Clinics occupy the coach's hours too — the server refuses a lesson
     // overlapping one, so the grids must show them as taken.
-    (date: DateOnly, hour: number) => computeHourAvailability(date, hour, bookings, blockedHours, { clinicSlots: slots }),
-    [bookings, blockedHours, slots]
+    (date: DateOnly, hour: number) =>
+      computeHourAvailability(date, hour, [...bookings, ...busyHoursAsOccupancy(busyHours)], blockedHours, { clinicSlots: slots }),
+    [bookings, busyHours, blockedHours, slots]
   );
 
   const value: AppStoreValue = {
@@ -938,6 +1003,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     setErrorMessage,
     courts,
     slots,
+    busyHours,
     bookings,
     blockedHours,
     notifications,
@@ -979,6 +1045,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     unblockHour,
     createClinic,
     createCourt,
+    updateClinic,
+    cancelClinic,
     submitStringingRequest,
     markStringingPaid,
     markStringingPaymentAwaiting,
