@@ -12,6 +12,8 @@ import {
   isBookingReschedulable,
   isPackageUsable,
   bookingsExcludingReschedule,
+  contiguousRuns,
+  weekdayName,
   busyHoursAsOccupancy,
   openRescheduleRequest,
   isSessionOver,
@@ -115,6 +117,19 @@ describe("24h cancellation / reschedule rule", () => {
   it("reschedule is lessons-only", () => {
     expect(isBookingReschedulable(booking("pending", { date: "2026-09-30" }))).toBe(true);
     expect(isBookingReschedulable(booking("pending", { date: "2026-09-30", type: "clinic", capacity: 6 }))).toBe(false);
+  });
+});
+
+describe("booking helpers", () => {
+  it("contiguousRuns groups picked hours into one booking per run", () => {
+    expect(contiguousRuns([14, 9, 10])).toEqual([{ start: 9, count: 2 }, { start: 14, count: 1 }]);
+    expect(contiguousRuns([8, 9, 10, 10])).toEqual([{ start: 8, count: 3 }]);
+    expect(contiguousRuns([])).toEqual([]);
+  });
+
+  it("weekdayName follows Postgres dow (0 = Sunday)", () => {
+    expect(weekdayName(0)).toBe("Sun");
+    expect(weekdayName(6)).toBe("Sat");
   });
 });
 

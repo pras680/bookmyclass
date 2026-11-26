@@ -133,6 +133,24 @@ export function bookingsExcludingReschedule(bookings: Booking[], booking: Pick<B
   return bookings.filter((b) => b.id !== booking.id && b.rescheduled_from !== booking.id);
 }
 
+/// Groups picked hours into contiguous runs — each run is one booking
+/// (book_lesson_hours takes a start + count), e.g. [9,10,14] -> 9×2, 14×1.
+export function contiguousRuns(hours: number[]): { start: number; count: number }[] {
+  const sorted = [...new Set(hours)].sort((a, b) => a - b);
+  const runs: { start: number; count: number }[] = [];
+  for (const h of sorted) {
+    const last = runs[runs.length - 1];
+    if (last && last.start + last.count === h) last.count++;
+    else runs.push({ start: h, count: 1 });
+  }
+  return runs;
+}
+
+/// "Every Tue" label for a recurring rule's day_of_week (0 = Sunday).
+export function weekdayName(dayOfWeek: number): string {
+  return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dayOfWeek] ?? "";
+}
+
 /// coach_busy_hours rows as booking-shaped occupancy, so hourOccupancy can
 /// count other students' lessons the caller can't read directly. Rows for
 /// `excludeBookingIds` (a reschedule's own original/request) are dropped.

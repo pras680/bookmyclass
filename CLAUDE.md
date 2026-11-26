@@ -142,6 +142,27 @@ All tables live in `public`. Every coach-owned table carries a denormalized
   `pg_cron`) walks every active `recurring_rules` row and ensures a
   booking exists ~14 days out, using the rule's own pinned `coach_id`.
   Skips (doesn't fail the whole run) if that slot's already taken/blocked.
+  Web: "Repeat every <weekday>" on the booking form inserts one rule per
+  contiguous run (students write `recurring_rules` directly under RLS);
+  "Weekly bookings" lists them with "Stop repeating" (deletes the rule,
+  leaves already-requested lessons). `_guard_recurring_rule_update` pins
+  `coach_id`/`student_id` after insert (else a student could repoint a
+  rule at another coach's calendar); check constraints keep hours
+  bookable and require a location.
+- **Waitlist (web)**: a full clinic offers "Join waitlist"; "On waitlist"
+  + "Leave waitlist" (students delete their own entry directly); "You're
+  in" when already booked. Coach clinic cards show "N waiting".
+- **Booking for a family member**: Profile -> "Family members"
+  (`dependents`, written directly under RLS); "Who's playing?" on the
+  booking form passes `p_dependent_id` to `book_lesson_hours`/`book_slot`/
+  `join_waitlist`. Bookings embed `dependent:dependents(full_name)`; both
+  sides see "For <name>". A member with bookings/waitlist entries can't be
+  deleted (FK) — the UI says so.
+- **Courts (coach Profile)**: add/rename/remove; a court a clinic uses
+  can't be removed (FK) — rename instead.
+- **Video-call link**: coach Profile `default_meeting_link` (must be
+  `https://`) is copied onto new lesson slots by `_create_lesson_booking`;
+  students get a "Join video call" link on the lesson card.
 
 ## 5. Multi-coach model
 
@@ -293,9 +314,10 @@ Known, deliberate deviations from the mock (don't "fix" these back toward
 the mock without re-reading why):
 - Booking a lesson requires a location text field (mock has none —
   `book_lesson_hours` requires it server-side).
-- Multi-hour, non-contiguous slot selection submits one RPC call per
-  hour (the mock's UI allows arbitrary multi-select; the real RPC only
-  takes one contiguous range).
+- Multi-hour slot selection submits **one booking per contiguous run**
+  (`contiguousRuns`: 9, 10 and 2 PM -> a 2-hour lesson at 9 and a
+  1-hour one at 2 PM) — the mock allows arbitrary multi-select; the real
+  RPC takes one contiguous start + count.
 - Group clinics and "your upcoming/past sessions" (with cancel) are kept
   as sections on the Schedule tab — not in the mock, but dropping them
   would be a functional regression.
@@ -397,8 +419,9 @@ the moment a 2nd coach exists otherwise), fix `fetchCoachProfile`, add a
     `Asia/Singapore`. Layout: `e2e/modules/` (auth, navigation,
     availability, stringing, profile, home, API security),
     `e2e/features/` (lesson booking, clinics, reschedule, payments,
-    packages), `e2e/journeys/full-season.spec.ts` (one start-to-finish run
-    with coach + 2 students). **Every UI change ships with e2e coverage**:
+    packages, waitlist, weekly bookings, family/courts/video links), `e2e/journeys/full-season.spec.ts` (one start-to-finish run
+    with coach + 2 students, incl. a child booked into a clinic, the
+    waitlist and video links). **Every UI change ships with e2e coverage**:
     add to the matching module/feature spec, and extend the journey when
     a new step belongs in the main flow. Gotchas: wait for a save to land
     (e.g. its button disappears) before reloading/navigating; wait for

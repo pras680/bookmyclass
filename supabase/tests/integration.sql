@@ -571,6 +571,15 @@ begin
   perform pg_temp.as_user(a1);
   insert into public.recurring_rules (student_id, day_of_week, start_hour, num_hours, location_text)
     values (a1, extract(dow from current_date + 14)::int, 20, 1, 'Weekly court');
+  update public.recurring_rules set coach_id = cb where student_id = a1;
+  perform pg_temp.ok('recurring: student cannot repoint a rule at another coach',
+    (select coach_id from public.recurring_rules where student_id = a1 limit 1) = ca);
+  perform pg_temp.err('recurring: rule hours must be bookable',
+    format('insert into public.recurring_rules (student_id, day_of_week, start_hour, num_hours, location_text) values (%L, 1, 21, 2, %L)', a1, 'x'),
+    '%recurring_rules_bookable_hours%');
+  perform pg_temp.err('recurring: rule needs a location',
+    format('insert into public.recurring_rules (student_id, day_of_week, start_hour, num_hours, location_text) values (%L, 1, 9, 1, %L)', a1, ' '),
+    '%recurring_rules_location_required%');
   perform pg_temp.as_admin();
   perform public.materialize_recurring_bookings();
   perform pg_temp.ok('recurring: materializes a pending booking 14 days out with pinned coach',

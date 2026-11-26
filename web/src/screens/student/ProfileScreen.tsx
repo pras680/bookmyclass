@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAppStore } from "../../state/AppStore";
+import { FamilyMembersCard } from "../../components/FamilyMembersCard";
 
 /// Web counterpart to the student half of the Profile tab in
 /// claude-design/project/BookMyClass App.dc.html.
@@ -113,6 +114,8 @@ export function StudentProfileScreen() {
           {isSaving ? "Saving…" : saved ? "Saved!" : "Save changes"}
         </button>
       </div>
+
+      <FamilyMembersCard />
 
       <SignOutRow />
     </>

@@ -13,6 +13,9 @@ import {
   type Booking,
   type BusyHour,
   type Court,
+  type Dependent,
+  type RecurringRule,
+  type WaitlistEntry,
   type DateOnly,
   type HourAvailability,
   type PackagePlan,
@@ -43,6 +46,9 @@ interface AppStoreValue {
   /// Every occupied lesson time for the coach (coach_busy_hours) — the
   /// only way a student sees classmates' bookings.
   busyHours: BusyHour[];
+  waitlistEntries: WaitlistEntry[];
+  recurringRules: RecurringRule[];
+  dependents: Dependent[];
   bookings: Booking[];
   blockedHours: BlockedHour[];
   notifications: AppNotification[];
@@ -87,13 +93,22 @@ interface AppStoreValue {
   refreshAll: () => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
 
-  book: (slot: Slot) => Promise<boolean>;
+  book: (slot: Slot, dependentId?: string | null) => Promise<boolean>;
+  joinWaitlist: (slot: Slot, dependentId?: string | null) => Promise<boolean>;
+  leaveWaitlist: (entry: WaitlistEntry) => Promise<boolean>;
+  /// "Make it weekly": a rule the daily job turns into a pending booking
+  /// two weeks ahead (materialize_recurring_bookings).
+  createRecurringRule: (input: { dayOfWeek: number; startHour: number; numHours: number; locationText: string }) => Promise<boolean>;
+  stopRecurringRule: (rule: RecurringRule) => Promise<boolean>;
+  addDependent: (fullName: string) => Promise<boolean>;
+  removeDependent: (dependent: Dependent) => Promise<boolean>;
   bookLessonHours: (
     date: DateOnly,
     startHour: number,
     numHours: number,
     locationText: string,
-    packageId?: string | null
+    packageId?: string | null,
+    dependentId?: string | null
   ) => Promise<boolean>;
   cancelBooking: (booking: Booking) => Promise<boolean>;
   /// Confirmed booking: proposes the new time — the original stays booked
@@ -118,6 +133,9 @@ interface AppStoreValue {
   /// Cancels every booking on it and notifies those students; a clinic
   /// nobody ever booked is just deleted.
   cancelClinic: (slot: Slot) => Promise<boolean>;
+  updateCourt: (court: Court, name: string, address: string) => Promise<boolean>;
+  /// Fails (with a readable message) while any clinic still uses the court.
+  deleteCourt: (court: Court) => Promise<boolean>;
   unblockHour: (blocked: BlockedHour) => Promise<boolean>;
 
   submitStringingRequest: (racket: string, stringType: string, tension: number, notes: string, readyByDate: DateOnly | null) => Promise<boolean>;
@@ -172,6 +190,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [courts, setCourts] = useState<Court[]>([]);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [busyHours, setBusyHours] = useState<BusyHour[]>([]);
+  const [waitlistEntries, setWaitlistEntries] = useState<WaitlistEntry[]>([]);
+  const [recurringRules, setRecurringRules] = useState<RecurringRule[]>([]);
+  const [dependents, setDependents] = useState<Dependent[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [blockedHours, setBlockedHours] = useState<BlockedHour[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
@@ -287,7 +308,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     // the query as ambiguous (PGRST201) — same gotcha as the iOS client.
     const { data, error } = await supabase
       .from("bookings")
-      .select("*, slot:slots(*, court:courts(*)), student:profiles!bookings_student_id_fkey(*)")
+      .select("*, slot:slots(*, court:courts(*)), student:profiles!bookings_student_id_fkey(*), dependent:dependents(full_name)")
       .order("created_at", { ascending: false });
     if (error) return setErrorMessage(`Couldn't load bookings: ${error.message}`);
     setBookings((data ?? []) as Booking[]);
@@ -348,8 +369,24 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     setStudentPackages((data ?? []) as StudentPackage[]);
   }, []);
 
+  // Waitlist entries, weekly rules and family members — RLS scopes each to
+  // the caller (a coach sees their own students' waitlist/rules).
+  const fetchStudentExtras = useCallback(async () => {
+    const [waitlist, rules, family] = await Promise.all([
+      supabase.from("waitlist_entries").select().order("created_at"),
+      supabase.from("recurring_rules").select().order("day_of_week").order("start_hour"),
+      supabase.from("dependents").select().order("created_at"),
+    ]);
+    const error = waitlist.error ?? rules.error ?? family.error;
+    if (error) return setErrorMessage(`Couldn't load your bookings setup: ${error.message}`);
+    setWaitlistEntries((waitlist.data ?? []) as WaitlistEntry[]);
+    setRecurringRules((rules.data ?? []) as RecurringRule[]);
+    setDependents((family.data ?? []) as Dependent[]);
+  }, []);
+
   const refreshAll = useCallback(async () => {
     await Promise.all([
+      fetchStudentExtras(),
       fetchSlots(visibleMonth),
       fetchBookings(),
       fetchBlockedHours(visibleMonth),
@@ -360,6 +397,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       loadWeek(weekStart),
     ]);
   }, [
+    fetchStudentExtras,
     fetchSlots,
     fetchBookings,
     fetchBlockedHours,
@@ -552,8 +590,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   }, [notifications]);
 
   const book = useCallback(
-    async (slot: Slot) => {
-      const { error } = await supabase.rpc("book_slot", { p_slot_id: slot.id });
+    async (slot: Slot, dependentId?: string | null) => {
+      const { error } = await supabase.rpc("book_slot", { p_slot_id: slot.id, p_dependent_id: dependentId ?? null });
       if (error) {
         setErrorMessage(`Couldn't book that slot: ${error.message}`);
         return false;
@@ -564,14 +602,106 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     [fetchSlots, fetchBookings, visibleMonth]
   );
 
+  const joinWaitlist = useCallback(
+    async (slot: Slot, dependentId?: string | null) => {
+      const { error } = await supabase.rpc("join_waitlist", { p_slot_id: slot.id, p_dependent_id: dependentId ?? null });
+      if (error) {
+        setErrorMessage(`Couldn't join the waitlist: ${error.message}`);
+        return false;
+      }
+      await fetchStudentExtras();
+      return true;
+    },
+    [fetchStudentExtras]
+  );
+
+  const leaveWaitlist = useCallback(
+    async (entry: WaitlistEntry) => {
+      const { error } = await supabase.from("waitlist_entries").delete().eq("id", entry.id);
+      if (error) {
+        setErrorMessage(`Couldn't leave the waitlist: ${error.message}`);
+        return false;
+      }
+      await fetchStudentExtras();
+      return true;
+    },
+    [fetchStudentExtras]
+  );
+
+  const createRecurringRule = useCallback(
+    async (input: { dayOfWeek: number; startHour: number; numHours: number; locationText: string }) => {
+      if (!session?.user.id) return false;
+      // coach_id is filled by the insert trigger from the student's own coach.
+      const { error } = await supabase.from("recurring_rules").insert({
+        student_id: session.user.id,
+        day_of_week: input.dayOfWeek,
+        start_hour: input.startHour,
+        num_hours: input.numHours,
+        location_text: input.locationText,
+      });
+      if (error) {
+        setErrorMessage(`Couldn't make it weekly: ${error.message}`);
+        return false;
+      }
+      await fetchStudentExtras();
+      return true;
+    },
+    [session, fetchStudentExtras]
+  );
+
+  const stopRecurringRule = useCallback(
+    async (rule: RecurringRule) => {
+      const { error } = await supabase.from("recurring_rules").delete().eq("id", rule.id);
+      if (error) {
+        setErrorMessage(`Couldn't stop that weekly booking: ${error.message}`);
+        return false;
+      }
+      await fetchStudentExtras();
+      return true;
+    },
+    [fetchStudentExtras]
+  );
+
+  const addDependent = useCallback(
+    async (fullName: string) => {
+      if (!session?.user.id) return false;
+      const { error } = await supabase.from("dependents").insert({ parent_id: session.user.id, full_name: fullName });
+      if (error) {
+        setErrorMessage(`Couldn't add that family member: ${error.message}`);
+        return false;
+      }
+      await fetchStudentExtras();
+      return true;
+    },
+    [session, fetchStudentExtras]
+  );
+
+  const removeDependent = useCallback(
+    async (dependent: Dependent) => {
+      const { error } = await supabase.from("dependents").delete().eq("id", dependent.id);
+      if (error) {
+        setErrorMessage(
+          error.code === "23503"
+            ? `${dependent.full_name} has bookings or waitlist spots, so they can't be removed.`
+            : `Couldn't remove that family member: ${error.message}`
+        );
+        return false;
+      }
+      await fetchStudentExtras();
+      return true;
+    },
+    [fetchStudentExtras]
+  );
+
   const bookLessonHours = useCallback(
-    async (date: DateOnly, startHour: number, numHours: number, locationText: string, packageId?: string | null) => {
+    async (date: DateOnly, startHour: number, numHours: number, locationText: string, packageId?: string | null, dependentId?: string | null) => {
       const { error } = await supabase.rpc("book_lesson_hours", {
         p_date: date,
         p_start_hour: startHour,
         p_num_hours: numHours,
         p_location_text: locationText,
         p_package_id: packageId ?? null,
+        p_dependent_id: dependentId ?? null,
       });
       if (error) {
         setErrorMessage(`Couldn't book that time: ${error.message}`);
@@ -867,6 +997,36 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     [fetchSlots, fetchBookings, visibleMonth]
   );
 
+  const updateCourt = useCallback(
+    async (court: Court, name: string, address: string) => {
+      const { error } = await supabase.from("courts").update({ name, address }).eq("id", court.id);
+      if (error) {
+        setErrorMessage(`Couldn't update that court: ${error.message}`);
+        return false;
+      }
+      await Promise.all([fetchCourts(), fetchSlots(visibleMonth)]);
+      return true;
+    },
+    [fetchCourts, fetchSlots, visibleMonth]
+  );
+
+  const deleteCourt = useCallback(
+    async (court: Court) => {
+      const { error } = await supabase.from("courts").delete().eq("id", court.id);
+      if (error) {
+        setErrorMessage(
+          error.code === "23503"
+            ? `${court.name} is used by clinics, so it can't be removed — rename it instead.`
+            : `Couldn't remove that court: ${error.message}`
+        );
+        return false;
+      }
+      await fetchCourts();
+      return true;
+    },
+    [fetchCourts]
+  );
+
   const createCourt = useCallback(
     async (name: string, address: string) => {
       // coach_id is filled by the courts insert trigger from the acting coach.
@@ -1047,6 +1207,17 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     createCourt,
     updateClinic,
     cancelClinic,
+    updateCourt,
+    deleteCourt,
+    joinWaitlist,
+    leaveWaitlist,
+    createRecurringRule,
+    stopRecurringRule,
+    addDependent,
+    removeDependent,
+    waitlistEntries,
+    recurringRules,
+    dependents,
     submitStringingRequest,
     markStringingPaid,
     markStringingPaymentAwaiting,

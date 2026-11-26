@@ -25,10 +25,11 @@ test("Journey: a coach's season from setup to payment", async ({ open }) => {
   const s1 = await open("student1");
   const s2 = await open("student2");
 
-  await test.step("coach sets their rate and PayNow number", async () => {
+  await test.step("coach sets their rate, PayNow number and video-call link", async () => {
     await gotoTab(coach, "Profile");
     await coach.getByLabel("Lesson rate ($ / hour)").fill("90");
     await coach.getByLabel(/PayNow/).fill("9123 4567");
+    await coach.getByLabel("Video-call link").fill("https://meet.google.com/season-call");
     await coach.getByRole("button", { name: "Save changes" }).click();
     await expect(coach.getByText("Saved!")).toBeVisible();
   });
@@ -97,13 +98,36 @@ test("Journey: a coach's season from setup to payment", async ({ open }) => {
     await expect(card(s2, "Group clinic · 6:00 PM")).toContainText("Pending");
   });
 
+  await test.step("student 1 adds their child, books them into the clinic (now full) and waitlists themselves", async () => {
+    await gotoTab(s1, "Profile");
+    await s1.getByLabel("Name", { exact: true }).fill("Season Kid");
+    await s1.getByRole("button", { name: "Add family member" }).click();
+    await expect(s1.getByRole("button", { name: "Remove Season Kid" })).toBeVisible();
+    await gotoTab(s1, "Schedule");
+    await s1.getByLabel("Who's playing?").selectOption({ label: "Season Kid" });
+    await dayChip(s1, 3).click();
+    const clinic = card(s1, "6:00 PM – 7:30 PM");
+    await clinic.getByRole("button", { name: "Join" }).click();
+    await expect(clinic).toContainText("You're in");
+    await s1.getByLabel("Who's playing?").selectOption({ label: "Me" });
+    await clinic.getByRole("button", { name: "Join waitlist" }).click();
+    await expect(clinic).toContainText("On waitlist");
+  });
+
   await test.step("coach approves every request at the right prices", async () => {
     await refresh(coach, "Schedule");
     await expect(card(coach, "Student Two's court")).toContainText("$90");
     await expect(card(coach, "Student One's condo")).toContainText("$0");
-    await approveAllPending(coach, 3);
+    await expect(card(coach, "For Season Kid")).toContainText("6:00 PM");
+    await dayChip(coach, 3).click();
+    await expect(card(coach, "6:00 PM – 7:30 PM")).toContainText("1 waiting");
+    await approveAllPending(coach, 4);
     await refresh(s2, "Schedule");
     await expect(card(s2, "Student Two's court")).toContainText("Confirmed");
+    await expect(card(s2, "Student Two's court").getByRole("link", { name: "Join video call" })).toHaveAttribute(
+      "href",
+      "https://meet.google.com/season-call"
+    );
     await expect(card(s2, "Group clinic · 6:00 PM")).toContainText("Confirmed");
   });
 
@@ -172,6 +196,8 @@ test("Journey: a coach's season from setup to payment", async ({ open }) => {
     await expect(card(coach, "6:00 PM – 7:30 PM")).toHaveCount(0);
     await refresh(s2, "Schedule");
     await expect(card(s2, "Group clinic · 6:00 PM")).toHaveCount(0);
+    await refresh(s1, "Schedule");
+    await expect(card(s1, "For Season Kid")).toHaveCount(0);
   });
 
   for (const page of [coach, s1, s2]) await expect(page.locator(".error-banner")).toHaveCount(0);

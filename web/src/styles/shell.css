@@ -681,3 +681,19 @@ textarea.input {
   background: var(--color-bg);
   color: var(--color-text-muted);
 }
+
+/* — checkbox with its label text — */
+.check-row {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px !important;
+  color: var(--color-text) !important;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.check-row input {
+  width: 18px;
+  height: 18px;
+}

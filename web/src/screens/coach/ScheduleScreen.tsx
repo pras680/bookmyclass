@@ -135,6 +135,7 @@ export function CoachScheduleScreen() {
                       </p>
                     )}
                     {b.slot && slotLocationDisplay(b.slot) && <p className="text-muted">{slotLocationDisplay(b.slot)}</p>}
+                    {b.dependent && <p className="text-muted">For {b.dependent.full_name}</p>}
                     {original?.slot && (
                       <p className="text-muted">
                         Moving from {displayDate(original.slot.date)} · {displayTime(original.slot.start_time)} — stays booked unless you approve
@@ -211,6 +212,9 @@ export function CoachScheduleScreen() {
               <p className="text-muted">{slotLocationDisplay(slot) ?? "Group clinic"}</p>
             </div>
             <span className={`badge ${slot.booked_count >= slot.capacity ? "badge-coral" : "badge-info"}`}>{slotSpotsLabel(slot)}</span>
+            {store.waitlistEntries.some((w) => w.slot_id === slot.id) && (
+              <span className="badge badge-warning">{store.waitlistEntries.filter((w) => w.slot_id === slot.id).length} waiting</span>
+            )}
             <span style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: 17 }}>${slot.price}</span>
             <div className="row-wrap" style={{ flexBasis: "100%" }}>
               <button type="button" className="btn btn-outline" disabled={isSubmitting} onClick={() => setEditingClinic(slot)}>

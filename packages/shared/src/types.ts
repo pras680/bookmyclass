@@ -205,6 +205,8 @@ export interface Booking {
 
   slot?: Slot | null;
   student?: Profile | null;
+  /// Who the session is for, when booked for a family member.
+  dependent?: Pick<Dependent, "full_name"> | null;
 }
 
 export type PackageRefundStatus = "pending" | "approved" | "rejected";

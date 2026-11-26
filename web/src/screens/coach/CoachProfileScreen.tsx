@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { LESSON_HOURLY_RATE, normalizePayNowMobileNumber } from "@bookmyclass/shared";
 import { useAppStore } from "../../state/AppStore";
+import { CourtsCard } from "../../components/CourtsCard";
 
 /// Web counterpart to the coach half of the Profile tab in
 /// claude-design/project/BookMyClass App.dc.html, including the invite
@@ -18,6 +19,8 @@ export function CoachProfileScreen() {
   const [paynowNumber, setPaynowNumber] = useState("");
   const [paynowError, setPaynowError] = useState<string | null>(null);
   const [rateError, setRateError] = useState<string | null>(null);
+  const [meetingLink, setMeetingLink] = useState("");
+  const [linkError, setLinkError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [copyLabel, setCopyLabel] = useState("Copy");
@@ -31,6 +34,7 @@ export function CoachProfileScreen() {
     setCertsText(profile.certifications.join(", "));
     setLocationsText(profile.preferred_locations.join(", "));
     setPaynowNumber(profile.paynow_mobile_number ?? "");
+    setMeetingLink(profile.default_meeting_link ?? "");
   }, [profile]);
 
   if (!profile) return null;
@@ -52,6 +56,12 @@ export function CoachProfileScreen() {
   async function onSave() {
     setPaynowError(null);
     setRateError(null);
+    setLinkError(null);
+    const link = meetingLink.trim();
+    if (link && !/^https:\/\/\S+$/.test(link)) {
+      setLinkError("Use a full https:// link, e.g. https://meet.google.com/abc-defg-hij");
+      return;
+    }
     // Prices every new lesson request server-side, so reject rather than
     // guess — blank means "use the default rate".
     const rate = hourlyRate.trim() ? Number(hourlyRate.replace(/[$\s]/g, "")) : null;
@@ -77,6 +87,7 @@ export function CoachProfileScreen() {
       certifications: splitList(certsText),
       preferred_locations: splitList(locationsText),
       paynow_mobile_number: normalizedPaynow,
+      default_meeting_link: link || null,
     });
     setIsSaving(false);
     if (ok) {
@@ -193,6 +204,27 @@ export function CoachProfileScreen() {
         </div>
 
         <div className="field" style={{ marginTop: 14 }}>
+          <label htmlFor="coachprofile-video-call-link">Video-call link</label>
+          <input
+            id="coachprofile-video-call-link"
+            className="input"
+            placeholder="https://meet.google.com/…"
+            value={meetingLink}
+            onChange={(e) => {
+              setMeetingLink(e.target.value);
+              setLinkError(null);
+            }}
+          />
+          {linkError ? (
+            <p style={{ fontSize: 12.5, marginTop: 6, color: "var(--color-danger)" }}>{linkError}</p>
+          ) : (
+            <p className="text-faint" style={{ fontSize: 12.5, marginTop: 6 }}>
+              Added to new private lessons, so students get a "Join video call" link. Leave blank for in-person only.
+            </p>
+          )}
+        </div>
+
+        <div className="field" style={{ marginTop: 14 }}>
           <label>Your invite code</label>
           <div className="invite-box">
             <span className="invite-code">{profile.invite_code ?? "—"}</span>
@@ -206,6 +238,8 @@ export function CoachProfileScreen() {
           {isSaving ? "Saving…" : saved ? "Saved!" : "Save changes"}
         </button>
       </div>
+
+      <CourtsCard />
 
       <SignOutRow />
     </>

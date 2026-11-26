@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 import {
+  asLocalDate,
+  contiguousRuns,
   dateOnlyFromDate,
   displayDate,
   displayTime,
@@ -13,6 +15,7 @@ import {
   packageCancelNeedsApproval,
   slotLocationDisplay,
   slotSpotsLabel,
+  weekdayName,
   type Booking,
   type HourAvailability,
   type Slot,
@@ -40,6 +43,8 @@ export function StudentScheduleScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [rescheduling, setRescheduling] = useState<Booking | null>(null);
+  const [dependentId, setDependentId] = useState<string | null>(null);
+  const [weekly, setWeekly] = useState(false);
 
   const days = useMemo(() => {
     const out: Date[] = [];
@@ -60,6 +65,7 @@ export function StudentScheduleScreen() {
     store.setSelectedDate(d);
     setSelectedHours([]);
     setSelectedPackageId(null);
+    setWeekly(false);
     setMessage(null);
   }
 
@@ -105,24 +111,40 @@ export function StudentScheduleScreen() {
     }
   }
 
+  // One booking per contiguous run of picked hours (book_lesson_hours takes
+  // a start + count): 9, 10 and 14 -> a 2-hour lesson at 9 and one at 2 PM.
+  const runs = useMemo(() => contiguousRuns(selectedHours), [selectedHours]);
+  const sessionsLabel = `${runs.length} session${runs.length > 1 ? "s" : ""}`;
+  const weekday = weekdayName(asLocalDate(selectedDay).getDay());
+
   async function submitBooking() {
     const trimmed = locationText.trim();
-    if (!trimmed || selectedHours.length === 0) return;
+    if (!trimmed || runs.length === 0) return;
     setIsSubmitting(true);
-    // One RPC call per selected hour — see file header for why. Each call
-    // gets the same package id, so a package-funded multi-hour selection
-    // deducts one hour per call, cumulatively.
     let allOk = true;
-    for (const hour of selectedHours) {
-      const ok = await store.bookLessonHours(selectedDay, hour, 1, trimmed, selectedPackage?.id);
+    for (const run of runs) {
+      const ok = await store.bookLessonHours(selectedDay, run.start, run.count, trimmed, selectedPackage?.id, dependentId);
       if (!ok) allOk = false;
+      else if (weekly) {
+        const ruleOk = await store.createRecurringRule({
+          dayOfWeek: asLocalDate(selectedDay).getDay(),
+          startHour: run.start,
+          numHours: run.count,
+          locationText: trimmed,
+        });
+        if (!ruleOk) allOk = false;
+      }
     }
     setIsSubmitting(false);
     if (allOk) {
       setSelectedHours([]);
       setLocationText("");
       setSelectedPackageId(null);
-      setMessage(`Requested ${selectedHours.length} session${selectedHours.length > 1 ? "s" : ""} — your coach will review it.`);
+      setWeekly(false);
+      setMessage(
+        `Requested ${sessionsLabel} — your coach will review it.` +
+          (weekly ? ` It'll repeat every ${weekday}; each week's request is sent two weeks ahead.` : "")
+      );
     }
   }
 
@@ -130,9 +152,23 @@ export function StudentScheduleScreen() {
 
   async function joinClinic(slot: Slot) {
     setIsSubmitting(true);
-    await store.book(slot);
+    await store.book(slot, dependentId);
     setIsSubmitting(false);
   }
+
+  async function joinWaitlist(slot: Slot) {
+    setIsSubmitting(true);
+    await store.joinWaitlist(slot, dependentId);
+    setIsSubmitting(false);
+  }
+
+  async function run(action: () => Promise<boolean>) {
+    setIsSubmitting(true);
+    await action();
+    setIsSubmitting(false);
+  }
+
+  const activeRules = store.recurringRules.filter((r) => r.active);
 
   // A pending reschedule request is shown on its original's card, not as
   // a card of its own — unless the original is gone (then it stands alone).
@@ -213,6 +249,34 @@ export function StudentScheduleScreen() {
         </div>
       )}
 
+      {selectedHours.length > 0 && (
+        <div className="field" style={{ marginTop: 14, maxWidth: 360 }}>
+          <label className="check-row">
+            <input type="checkbox" checked={weekly} onChange={(e) => setWeekly(e.target.checked)} />
+            Repeat every {weekday}
+          </label>
+          {weekly && (
+            <p className="text-faint" style={{ fontSize: 12.5, marginTop: 6 }}>
+              Each week's lesson is requested automatically two weeks ahead and still needs your coach's approval.
+            </p>
+          )}
+        </div>
+      )}
+
+      {store.dependents.length > 0 && (
+        <div className="field" style={{ marginTop: 14, maxWidth: 360 }}>
+          <label htmlFor="schedule-who">Who's playing?</label>
+          <select id="schedule-who" className="input" value={dependentId ?? ""} onChange={(e) => setDependentId(e.target.value || null)}>
+            <option value="">Me</option>
+            {store.dependents.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.full_name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       {selectedHours.length > 0 && usablePackages.length > 0 && (
         <div className="field" style={{ marginTop: 14, maxWidth: 360 }}>
           <label>Pay with</label>
@@ -246,8 +310,8 @@ export function StudentScheduleScreen() {
           : isSubmitting
             ? "Submitting…"
             : selectedPackage
-              ? `Request ${selectedHours.length} session${selectedHours.length > 1 ? "s" : ""} — free (package)`
-              : `Request ${selectedHours.length} session${selectedHours.length > 1 ? "s" : ""}`}
+              ? `Request ${sessionsLabel} — free (package)`
+              : `Request ${sessionsLabel}`}
       </button>
 
       {message && <p className="success-banner" style={{ marginTop: 16 }}>{message}</p>}
@@ -265,12 +329,60 @@ export function StudentScheduleScreen() {
                   <p className="text-muted">{slotLocationDisplay(slot) ?? "Group clinic"}</p>
                 </div>
                 {isSlotGroup(slot) && <span className="badge badge-info">{slotSpotsLabel(slot)}</span>}
-                <button type="button" className="btn btn-primary" disabled={isSlotFull(slot) || isSubmitting} onClick={() => joinClinic(slot)}>
-                  Join
+                {(() => {
+                  const booked = store.bookings.some(
+                    (b) => b.slot_id === slot.id && (b.status === "pending" || b.status === "confirmed") && (b.dependent_id ?? null) === dependentId
+                  );
+                  const entry = store.waitlistEntries.find((w) => w.slot_id === slot.id && (w.dependent_id ?? null) === dependentId);
+                  if (booked) return <span className="badge badge-success">You're in</span>;
+                  if (entry)
+                    return (
+                      <>
+                        <span className="badge badge-warning">On waitlist</span>
+                        <button type="button" className="btn btn-outline" disabled={isSubmitting} onClick={() => run(() => store.leaveWaitlist(entry))}>
+                          Leave waitlist
+                        </button>
+                      </>
+                    );
+                  if (isSlotFull(slot))
+                    return (
+                      <button type="button" className="btn btn-outline" disabled={isSubmitting} onClick={() => joinWaitlist(slot)}>
+                        Join waitlist
+                      </button>
+                    );
+                  return (
+                    <button type="button" className="btn btn-primary" disabled={isSubmitting} onClick={() => joinClinic(slot)}>
+                      Join
+                    </button>
+                  );
+                })()}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {activeRules.length > 0 && (
+        <>
+          <h3 style={{ fontSize: 16, margin: "28px 0 12px" }}>Weekly bookings</h3>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {activeRules.map((rule) => (
+              <div key={rule.id} className="card" style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 16 }}>
+                <div style={{ flex: 1, minWidth: 160 }}>
+                  <p style={{ fontWeight: 700, fontSize: 15 }}>
+                    Every {weekdayName(rule.day_of_week)} · {hourLabel(rule.start_hour)} – {hourLabel(rule.start_hour + rule.num_hours)}
+                  </p>
+                  <p className="text-muted">{rule.location_text}</p>
+                </div>
+                <button type="button" className="btn btn-danger-outline" disabled={isSubmitting} onClick={() => run(() => store.stopRecurringRule(rule))}>
+                  Stop repeating
                 </button>
               </div>
             ))}
           </div>
+          <p className="text-faint" style={{ fontSize: 12.5, marginTop: 8 }}>
+            Stopping doesn't cancel lessons already requested — cancel those below.
+          </p>
         </>
       )}
 
@@ -290,6 +402,12 @@ export function StudentScheduleScreen() {
                   </p>
                   <p className="text-muted">{b.slot ? displayDate(b.slot.date) : ""}</p>
                   {b.slot && slotLocationDisplay(b.slot) && <p className="text-muted">{slotLocationDisplay(b.slot)}</p>}
+                  {b.dependent && <p className="text-muted">For {b.dependent.full_name}</p>}
+                  {b.slot?.meeting_link && (
+                    <a href={b.slot.meeting_link} target="_blank" rel="noreferrer" style={{ fontSize: 13, fontWeight: 600 }}>
+                      Join video call
+                    </a>
+                  )}
                 </div>
                 <div className="stack-end">
                   <span className={`badge ${b.status === "pending" ? "badge-warning" : "badge-info"}`}>
