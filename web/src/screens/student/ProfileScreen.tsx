@@ -76,36 +76,36 @@ export function StudentProfileScreen() {
 
         <div className="profile-grid">
           <div className="field">
-            <label>Email</label>
-            <input className="input" value={profile.email ?? ""} disabled />
+            <label htmlFor="profile-email">Email</label>
+            <input id="profile-email" className="input" value={profile.email ?? ""} disabled />
           </div>
           <div className="field">
-            <label>Phone</label>
-            <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <label htmlFor="profile-phone">Phone</label>
+            <input id="profile-phone" className="input" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </div>
           <div className="field">
-            <label>Skill level</label>
-            <input className="input" placeholder="e.g. Intermediate" value={skillLevel} onChange={(e) => setSkillLevel(e.target.value)} />
+            <label htmlFor="profile-skill-level">Skill level</label>
+            <input id="profile-skill-level" className="input" placeholder="e.g. Intermediate" value={skillLevel} onChange={(e) => setSkillLevel(e.target.value)} />
           </div>
           <div className="field">
-            <label>Racquet</label>
-            <input className="input" placeholder="e.g. Yonex Ezone 98" value={racquet} onChange={(e) => setRacquet(e.target.value)} />
+            <label htmlFor="profile-racquet">Racquet</label>
+            <input id="profile-racquet" className="input" placeholder="e.g. Yonex Ezone 98" value={racquet} onChange={(e) => setRacquet(e.target.value)} />
           </div>
         </div>
 
         <div className="field" style={{ marginTop: 14 }}>
-          <label>Preferred court locations</label>
-          <input className="input" placeholder="Comma-separated, e.g. Riverside Tennis Club, Home courts" value={locationsText} onChange={(e) => setLocationsText(e.target.value)} />
+          <label htmlFor="profile-preferred-court-locations">Preferred court locations</label>
+          <input id="profile-preferred-court-locations" className="input" placeholder="Comma-separated, e.g. Riverside Tennis Club, Home courts" value={locationsText} onChange={(e) => setLocationsText(e.target.value)} />
         </div>
 
         <div className="profile-grid" style={{ marginTop: 14 }}>
           <div className="field">
-            <label>Emergency contact</label>
-            <input className="input" placeholder="Name — phone number" value={emergencyContact} onChange={(e) => setEmergencyContact(e.target.value)} />
+            <label htmlFor="profile-emergency-contact">Emergency contact</label>
+            <input id="profile-emergency-contact" className="input" placeholder="Name — phone number" value={emergencyContact} onChange={(e) => setEmergencyContact(e.target.value)} />
           </div>
           <div className="field">
-            <label>Birthday</label>
-            <input className="input" type="date" value={birthday} onChange={(e) => setBirthday(e.target.value)} />
+            <label htmlFor="profile-birthday">Birthday</label>
+            <input id="profile-birthday" className="input" type="date" value={birthday} onChange={(e) => setBirthday(e.target.value)} />
           </div>
         </div>
 

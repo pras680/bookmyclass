@@ -245,16 +245,16 @@ function PackagePlansSection({ store }: { store: ReturnType<typeof useAppStore> 
       <form onSubmit={onCreate} className="card" style={{ marginBottom: 16 }}>
         <div className="profile-grid">
           <div className="field">
-            <label>Name</label>
-            <input className="input" placeholder="e.g. 8-Session Package" value={name} onChange={(e) => setName(e.target.value)} />
+            <label htmlFor="coachpayments-name">Name</label>
+            <input id="coachpayments-name" className="input" placeholder="e.g. 8-Session Package" value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="field">
-            <label>Hours</label>
-            <input className="input" type="number" min={1} value={numHours} onChange={(e) => setNumHours(Number(e.target.value))} />
+            <label htmlFor="coachpayments-hours">Hours</label>
+            <input id="coachpayments-hours" className="input" type="number" min={1} value={numHours} onChange={(e) => setNumHours(Number(e.target.value))} />
           </div>
           <div className="field">
-            <label>Price ($)</label>
-            <input className="input" type="number" min={0} value={price} onChange={(e) => setPrice(Number(e.target.value))} />
+            <label htmlFor="coachpayments-price">Price ($)</label>
+            <input id="coachpayments-price" className="input" type="number" min={0} value={price} onChange={(e) => setPrice(Number(e.target.value))} />
           </div>
         </div>
         <button type="submit" className="btn btn-primary" style={{ marginTop: 14, alignSelf: "flex-start" }} disabled={isCreating || !name.trim()}>

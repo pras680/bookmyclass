@@ -11,3 +11,9 @@ node_modules/
 web/dist/
 web/.env
 
+
+# e2e test credentials (scripts/e2e-accounts.sh)
+.env.e2e
+web/test-results/
+web/playwright-report/
+web/e2e/.auth/

@@ -71,26 +71,26 @@ export function CreateClinicDialog({ date, slot, onClose }: { date: DateOnly; sl
             </div>
           )}
           <div className="field">
-            <label>Starts</label>
-            <input className="input" type="time" step={1800} value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+            <label htmlFor="createclinicdialog-starts">Starts</label>
+            <input id="createclinicdialog-starts" className="input" type="time" step={1800} value={startTime} onChange={(e) => setStartTime(e.target.value)} />
           </div>
           <div className="field">
-            <label>Ends</label>
-            <input className="input" type="time" step={1800} value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+            <label htmlFor="createclinicdialog-ends">Ends</label>
+            <input id="createclinicdialog-ends" className="input" type="time" step={1800} value={endTime} onChange={(e) => setEndTime(e.target.value)} />
           </div>
           <div className="field">
-            <label>Players</label>
-            <input className="input" inputMode="numeric" value={capacity} onChange={(e) => setCapacity(e.target.value)} />
+            <label htmlFor="createclinicdialog-players">Players</label>
+            <input id="createclinicdialog-players" className="input" inputMode="numeric" value={capacity} onChange={(e) => setCapacity(e.target.value)} />
           </div>
           <div className="field">
-            <label>Price / player ($)</label>
-            <input className="input" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
+            <label htmlFor="createclinicdialog-price-player">Price / player ($)</label>
+            <input id="createclinicdialog-price-player" className="input" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
           </div>
         </div>
 
         <div className="field" style={{ marginTop: 12 }}>
-          <label>Court</label>
-          <select className="input" value={courtId} onChange={(e) => setCourtId(e.target.value)}>
+          <label htmlFor="createclinicdialog-court">Court</label>
+          <select id="createclinicdialog-court" className="input" value={courtId} onChange={(e) => setCourtId(e.target.value)}>
             {store.courts.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name} · {c.address}
@@ -103,12 +103,12 @@ export function CreateClinicDialog({ date, slot, onClose }: { date: DateOnly; sl
         {isNewCourt && (
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 12 }}>
             <div className="field">
-              <label>Court name</label>
-              <input className="input" placeholder="Court 2" value={courtName} onChange={(e) => setCourtName(e.target.value)} />
+              <label htmlFor="createclinicdialog-court-name">Court name</label>
+              <input id="createclinicdialog-court-name" className="input" placeholder="Court 2" value={courtName} onChange={(e) => setCourtName(e.target.value)} />
             </div>
             <div className="field">
-              <label>Venue</label>
-              <input className="input" placeholder="Kallang Tennis Hub" value={courtAddress} onChange={(e) => setCourtAddress(e.target.value)} />
+              <label htmlFor="createclinicdialog-venue">Venue</label>
+              <input id="createclinicdialog-venue" className="input" placeholder="Kallang Tennis Hub" value={courtAddress} onChange={(e) => setCourtAddress(e.target.value)} />
             </div>
           </div>
         )}

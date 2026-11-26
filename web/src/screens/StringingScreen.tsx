@@ -177,25 +177,25 @@ function NewRequestForm() {
       <h3 style={{ fontSize: 16, marginBottom: 4 }}>New stringing request</h3>
       <div className="profile-grid">
         <div className="field">
-          <label>Racquet model</label>
-          <input className="input" placeholder="e.g. Yonex Ezone 98" value={racket} onChange={(e) => setRacket(e.target.value)} />
+          <label htmlFor="stringing-racquet-model">Racquet model</label>
+          <input id="stringing-racquet-model" className="input" placeholder="e.g. Yonex Ezone 98" value={racket} onChange={(e) => setRacket(e.target.value)} />
         </div>
         <div className="field">
-          <label>String type</label>
-          <input className="input" placeholder="e.g. Luxilon ALU Power" value={stringType} onChange={(e) => setStringType(e.target.value)} />
+          <label htmlFor="stringing-string-type">String type</label>
+          <input id="stringing-string-type" className="input" placeholder="e.g. Luxilon ALU Power" value={stringType} onChange={(e) => setStringType(e.target.value)} />
         </div>
         <div className="field">
-          <label>Tension (lbs)</label>
-          <input className="input" type="number" min={20} max={80} value={tension} onChange={(e) => setTension(Number(e.target.value))} />
+          <label htmlFor="stringing-tension-lbs">Tension (lbs)</label>
+          <input id="stringing-tension-lbs" className="input" type="number" min={20} max={80} value={tension} onChange={(e) => setTension(Number(e.target.value))} />
         </div>
         <div className="field">
-          <label>Drop-off date</label>
-          <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <label htmlFor="stringing-drop-off-date">Drop-off date</label>
+          <input id="stringing-drop-off-date" className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </div>
       </div>
       <div className="field" style={{ marginTop: 14 }}>
-        <label>Notes</label>
-        <textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <label htmlFor="stringing-notes">Notes</label>
+        <textarea id="stringing-notes" className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </div>
       <button type="submit" className="btn btn-primary" style={{ marginTop: 16, padding: "11px 22px", alignSelf: "flex-start" }} disabled={invalid || isSubmitting}>
         {isSubmitting ? "Submitting…" : "Submit request"}

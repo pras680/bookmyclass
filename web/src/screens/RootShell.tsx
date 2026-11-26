@@ -109,9 +109,9 @@ export function RootShell() {
         {tab === "Profile" && (isCoach ? <CoachProfileScreen /> : <StudentProfileScreen />)}
       </main>
 
-      <nav className="bottomnav">
+      <nav className="bottomnav" aria-label="Main">
         {tabs.map((t) => (
-          <button key={t} type="button" className={`navbtn ${t === tab ? "active" : ""}`} onClick={() => setTab(t)}>
+          <button key={t} type="button" className={`navbtn ${t === tab ? "active" : ""}`} aria-current={t === tab ? "page" : undefined} onClick={() => setTab(t)}>
             {tabIcons[t]}
             {t}
           </button>

@@ -111,20 +111,20 @@ export function CoachProfileScreen() {
 
         <div className="profile-grid">
           <div className="field">
-            <label>Email</label>
-            <input className="input" value={profile.email ?? ""} disabled />
+            <label htmlFor="coachprofile-email">Email</label>
+            <input id="coachprofile-email" className="input" value={profile.email ?? ""} disabled />
           </div>
           <div className="field">
-            <label>Phone</label>
-            <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <label htmlFor="coachprofile-phone">Phone</label>
+            <input id="coachprofile-phone" className="input" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </div>
           <div className="field">
-            <label>Specialty</label>
-            <input className="input" placeholder="e.g. Tennis, junior development" value={specialty} onChange={(e) => setSpecialty(e.target.value)} />
+            <label htmlFor="coachprofile-specialty">Specialty</label>
+            <input id="coachprofile-specialty" className="input" placeholder="e.g. Tennis, junior development" value={specialty} onChange={(e) => setSpecialty(e.target.value)} />
           </div>
           <div className="field">
-            <label>Lesson rate ($ / hour)</label>
-            <input
+            <label htmlFor="coachprofile-lesson-rate-hour">Lesson rate ($ / hour)</label>
+            <input id="coachprofile-lesson-rate-hour"
               className="input"
               inputMode="decimal"
               placeholder={`Default ${LESSON_HOURLY_RATE}`}
@@ -140,13 +140,13 @@ export function CoachProfileScreen() {
         </div>
 
         <div className="field" style={{ marginTop: 14 }}>
-          <label>Bio</label>
-          <textarea className="input" rows={3} value={bio} onChange={(e) => setBio(e.target.value)} />
+          <label htmlFor="coachprofile-bio">Bio</label>
+          <textarea id="coachprofile-bio" className="input" rows={3} value={bio} onChange={(e) => setBio(e.target.value)} />
         </div>
 
         <div className="field" style={{ marginTop: 14 }}>
-          <label>Certifications</label>
-          <input className="input" placeholder="Comma-separated, e.g. USPTA Certified, First Aid / CPR" value={certsText} onChange={(e) => setCertsText(e.target.value)} />
+          <label htmlFor="coachprofile-certifications">Certifications</label>
+          <input id="coachprofile-certifications" className="input" placeholder="Comma-separated, e.g. USPTA Certified, First Aid / CPR" value={certsText} onChange={(e) => setCertsText(e.target.value)} />
           {profile.certifications.length > 0 && (
             <div className="row-wrap" style={{ marginTop: 8 }}>
               {profile.certifications.map((c) => (
@@ -159,8 +159,8 @@ export function CoachProfileScreen() {
         </div>
 
         <div className="field" style={{ marginTop: 14 }}>
-          <label>Preferred court locations</label>
-          <input className="input" placeholder="Comma-separated, e.g. Riverside Tennis Club" value={locationsText} onChange={(e) => setLocationsText(e.target.value)} />
+          <label htmlFor="coachprofile-preferred-court-locations">Preferred court locations</label>
+          <input id="coachprofile-preferred-court-locations" className="input" placeholder="Comma-separated, e.g. Riverside Tennis Club" value={locationsText} onChange={(e) => setLocationsText(e.target.value)} />
           {profile.preferred_locations.length > 0 && (
             <div className="row-wrap" style={{ marginTop: 8 }}>
               {profile.preferred_locations.map((l) => (
@@ -173,8 +173,8 @@ export function CoachProfileScreen() {
         </div>
 
         <div className="field" style={{ marginTop: 14 }}>
-          <label>PayNow mobile number</label>
-          <input
+          <label htmlFor="coachprofile-paynow-mobile-number">PayNow mobile number</label>
+          <input id="coachprofile-paynow-mobile-number"
             className="input"
             placeholder="+65 9123 4567"
             value={paynowNumber}

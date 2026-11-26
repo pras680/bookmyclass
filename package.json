@@ -12,6 +12,7 @@
     "web:typecheck": "npm run typecheck --workspace web",
     "shared:typecheck": "npm run typecheck --workspace @bookmyclass/shared",
     "test": "npm test --workspace @bookmyclass/shared",
-    "test:db": "./scripts/test-db.sh"
+    "test:db": "./scripts/test-db.sh",
+    "test:e2e": "npm run e2e --workspace @bookmyclass/web --"
   }
 }

@@ -112,12 +112,12 @@ function SignInForm() {
   return (
     <form onSubmit={onSubmit}>
       <div className="field" style={{ marginTop: 18 }}>
-        <label>Email</label>
-        <input className="input" type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+        <label htmlFor="signin-email">Email</label>
+        <input id="signin-email" className="input" type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
       </div>
       <div className="field" style={{ marginTop: 14 }}>
-        <label>Password</label>
-        <input
+        <label htmlFor="signin-password">Password</label>
+        <input id="signin-password"
           className="input"
           type="password"
           placeholder="••••••••"
@@ -162,20 +162,20 @@ function SignUpForm() {
   return (
     <form onSubmit={onSubmit}>
       <div className="field" style={{ marginTop: 18 }}>
-        <label>Full name</label>
-        <input className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+        <label htmlFor="authgate-full-name">Full name</label>
+        <input id="authgate-full-name" className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} />
       </div>
       <div className="field" style={{ marginTop: 14 }}>
-        <label>Phone</label>
-        <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <label htmlFor="authgate-phone">Phone</label>
+        <input id="authgate-phone" className="input" value={phone} onChange={(e) => setPhone(e.target.value)} />
       </div>
       <div className="field" style={{ marginTop: 14 }}>
-        <label>Email</label>
-        <input className="input" type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+        <label htmlFor="signup-email">Email</label>
+        <input id="signup-email" className="input" type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
       </div>
       <div className="field" style={{ marginTop: 14 }}>
-        <label>Password</label>
-        <input
+        <label htmlFor="signup-password">Password</label>
+        <input id="signup-password"
           className="input"
           type="password"
           placeholder="•••••••• (min. 6 characters)"
@@ -185,8 +185,8 @@ function SignUpForm() {
         />
       </div>
       <div className="field" style={{ marginTop: 14 }}>
-        <label>Invite code</label>
-        <input
+        <label htmlFor="authgate-invite-code">Invite code</label>
+        <input id="authgate-invite-code"
           className="input"
           placeholder="e.g. COACH-7F3K"
           value={inviteCode}

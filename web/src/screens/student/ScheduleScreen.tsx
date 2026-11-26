@@ -208,8 +208,8 @@ export function StudentScheduleScreen() {
 
       {selectedHours.length > 0 && (
         <div className="field" style={{ marginTop: 16, maxWidth: 360 }}>
-          <label>Location</label>
-          <input className="input" value={locationText} onChange={(e) => setLocationText(e.target.value)} placeholder="e.g. Riverside Tennis Club" />
+          <label htmlFor="schedule-location">Location</label>
+          <input id="schedule-location" className="input" value={locationText} onChange={(e) => setLocationText(e.target.value)} placeholder="e.g. Riverside Tennis Club" />
         </div>
       )}
 
