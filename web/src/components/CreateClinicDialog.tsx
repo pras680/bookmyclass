@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { displayDate, type DateOnly, type Slot } from "@bookmyclass/shared";
 import { useAppStore } from "../state/AppStore";
 
@@ -25,6 +25,15 @@ export function CreateClinicDialog({ date, slot, onClose }: { date: DateOnly; sl
   const [isSaving, setIsSaving] = useState(false);
 
   const isNewCourt = courtId === NEW_COURT;
+
+  // Courts load with the rest of the app; if the dialog opened first, it
+  // defaulted to "new court" — switch to a real one once they arrive,
+  // unless the coach has already started typing a new court.
+  const firstCourtId = store.courts[0]?.id;
+  useEffect(() => {
+    if (firstCourtId && courtId === NEW_COURT && !courtName && !courtAddress) setCourtId(firstCourtId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firstCourtId]);
 
   async function onSave() {
     setError(null);

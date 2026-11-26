@@ -21,7 +21,9 @@ supabase/            Postgres schema, RLS, RPCs — the actual source of truth
   migrations/*.sql    Applied in filename/timestamp order via `supabase db push`
   tests/integration.sql  DB integration suite (always rolled back) — see §11
   seed_test_data.sql  Demo data for the existing test accounts — see §11
+  e2e_reset.sql       Wipes only the e2e accounts' data (run before every e2e spec)
 scripts/test-db.sh    Runs supabase/tests/integration.sql against the linked project
+scripts/e2e-accounts.sh  Creates/resets the dedicated e2e accounts (writes git-ignored .env.e2e)
 packages/shared/      TypeScript types + pure business logic, shared by web
   src/types.ts         DB row shapes (snake_case — matches Postgres columns exactly)
   src/business.ts      Pure functions: date/week math, availability, payment-state helpers
@@ -30,6 +32,7 @@ packages/shared/      TypeScript types + pure business logic, shared by web
 web/                  React + TypeScript + Vite app (the actively developed client)
   src/state/AppStore.tsx   Single React context — every screen reads/writes through this, never `supabase` directly
   src/screens/{coach,student}/*.tsx   Per-role screens; shared-content screens live in src/screens/ directly (e.g. StringingScreen.tsx)
+  e2e/                 Playwright: modules/ (one per area), features/ (one per feature), journeys/ (start-to-finish), support/ (fixtures, API arrange, db helpers)
 ios/                  Native SwiftUI app — NOT actively maintained this phase (see §9)
 claude-design/        Claude Design handoff bundle — the current visual design source of truth
 ```
@@ -210,7 +213,8 @@ Added because the app originally hard-assumed exactly one coach
   whole signup (no orphaned `auth.users` row). **Soft fallback**: a
   missing code links to the sole coach while exactly one exists in the
   system (keeps the iOS app, which doesn't send a code yet, working — see
-  §9), and starts hard-failing the instant a 2nd coach is created.
+  §9), and starts hard-failing the instant a 2nd coach is created — **which
+  is now the case** (the e2e coach), so no-code signups (iOS only) fail.
   `lookup_invite_code(p_code)` (granted to `anon`) lets the client
   pre-validate before calling `signUp`, since GoTrue doesn't reliably
   surface a trigger's raised message to the caller.
@@ -379,6 +383,28 @@ the moment a 2nd coach exists otherwise), fix `fetchCoachProfile`, add a
     hours/refunds, clinics/waitlist, stringing, recurring rules. When
     adding an RPC or policy, add checks here. Needs the CLI to be able
     to write `~/.supabase` (fails inside a restrictive sandbox).
+  - `npm run test:e2e` — Playwright against the real web app (Vite on
+    :5174) **and the live Supabase project**, signed in as dedicated
+    accounts `e2e-coach@ / e2e-student-1@ / e2e-student-2@e2e.bookmyclass.test`
+    (create/reset with `scripts/e2e-accounts.sh`; passwords in git-ignored
+    `.env.e2e`). Each spec's `beforeAll` runs `supabase/e2e_reset.sql`,
+    which deletes **only** those accounts' rows — demo data is never
+    touched. Global setup signs each role in through the real login form
+    and saves the session (`web/e2e/.auth/`, git-ignored). Tests arrange
+    state through the real RPCs as those users (`e2e/support/api.ts`
+    `arrange.*`); SQL (`e2e/support/db.ts`) is used only to move a session
+    into the past/next 24h or run the completion job. Browser runs in
+    `Asia/Singapore`. Layout: `e2e/modules/` (auth, navigation,
+    availability, stringing, profile, home, API security),
+    `e2e/features/` (lesson booking, clinics, reschedule, payments,
+    packages), `e2e/journeys/full-season.spec.ts` (one start-to-finish run
+    with coach + 2 students). **Every UI change ships with e2e coverage**:
+    add to the matching module/feature spec, and extend the journey when
+    a new step belongs in the main flow. Gotchas: wait for a save to land
+    (e.g. its button disappears) before reloading/navigating; wait for
+    data, not just the page (`toHaveCount(n)`), before counting rows.
+    Needs network + local port binding + the Supabase CLI (runs outside a
+    restrictive sandbox).
   - Also `npm run shared:typecheck` / `web:typecheck` / `web:build`.
 - **Test data**: `supabase/seed_test_data.sql` loads demo data (dated
   relative to `current_date`) for `coach1@email.com`,
